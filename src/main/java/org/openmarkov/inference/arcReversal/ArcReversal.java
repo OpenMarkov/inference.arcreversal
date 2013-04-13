@@ -1,5 +1,1204 @@
+/*
+ * Copyright 2013 CISIAD, UNED, Spain Licensed under the European Union Public
+ * Licence, version 1.1 (EUPL) Unless required by applicable law, this code is
+ * distributed on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
+ */
+
 package org.openmarkov.inference.arcReversal;
 
-public class ArcReversal {
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+//import java.util.HashSet;
+import java.util.List;
+import java.util.Stack;
+
+import java.util.Iterator;
+
+//import org.openmarkov.core.action.InvertLinkEdit;
+//import org.openmarkov.core.exception.DoEditException;
+import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.InvalidStateException;
+import org.openmarkov.core.exception.NodeNotFoundException;
+//import org.openmarkov.core.exception.NonProjectablePotentialException;
+import org.openmarkov.core.exception.NormalizeNullVectorException;
+import org.openmarkov.core.exception.NotEvaluableNetworkException;
+import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.exception.WrongCriterionException;
+//import org.openmarkov.core.exception.WrongGraphStructureException;
+import org.openmarkov.core.inference.BasicOperations;
+import org.openmarkov.core.inference.InferenceAlgorithm;
+//import org.openmarkov.core.inference.PartialOrder;
+import org.openmarkov.core.inference.annotation.InferenceAnnotation;
+//import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
+import org.openmarkov.core.model.graph.Graph;
+import org.openmarkov.core.model.graph.Node;
+import org.openmarkov.core.model.network.EvidenceCase;
+//import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+import org.openmarkov.core.model.network.NodeType;
+import org.openmarkov.core.model.network.ProbNet;
+import org.openmarkov.core.model.network.ProbNetOperations;
+import org.openmarkov.core.model.network.ProbNode;
+import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.constraint.NoCycle;
+//import org.openmarkov.core.model.network.constraint.NoMixedParents;
+import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
+import org.openmarkov.core.model.network.constraint.OnlyDirectedLinks;
+import org.openmarkov.core.model.network.constraint.PNConstraint;
+import org.openmarkov.core.model.network.constraint.UtilityNodes;
+import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
+//import org.openmarkov.core.model.network.potential.PotentialType;
+import org.openmarkov.core.model.network.potential.TablePotential;
+//import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+import org.openmarkov.core.model.network.type.BayesianNetworkType;
+import org.openmarkov.core.model.network.type.InfluenceDiagramType;
+import org.openmarkov.core.model.network.type.MPADType;
+import org.openmarkov.core.model.network.type.NetworkType;
+//import org.openmarkov.inference.heuristic.simpleElimination.SimpleElimination;
+//import org.openmarkov.inference.variableElimination.action.CRemoveChanceNodeVEEdit;
+//import org.openmarkov.inference.variableElimination.action.CRemoveDecisionNodeVEEdit;
+//import org.openmarkov.inference.variableElimination.action.CRemoveNodeVEEdit;
+//import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
+//import org.openmarkov.inference.variableElimination.VariableElimination.InferenceState;
+//import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
+//import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
+
+
+/**
+ * <code>ArcReversal</code> algorithm for Bayesian networks and influence
+ * diagrams (hereinafter, ID).
+ * 
+ * Based on the algorithm appeared in Shachter1986,
+ * 
+ * Shachter's algorithm requires an oriented, regular ID An oriented ID is an ID
+ * with only one value node, but here it will be adapted to deal with more than
+ * one value node.
+ * 
+ * The algorithm here presented does not take networks with super-value nodes.
+ * 
+ * Propagation in influence diagrams allows two types of evidences:
+ * pre-resolution (Ezawa's), and post-resolution (Luque and Díez').
+ * 
+ * @author artasom
+ */
+
+@InferenceAnnotation(name = "ArcReversal")
+public class ArcReversal extends InferenceAlgorithm {
+
+	/**
+	 * Indicates the state of the InferenceAlgorithm object. PRERESOLUTION
+	 * indicates that the network has been edited and is prepared for any query.
+	 * POSTRESOLUTION indicates that the policy of every decision in network has
+	 * been calculated, and therefore queries about posterior probabilities and
+	 * utilities are accepted.
+	 * 
+	 */
+	public enum InferenceState {
+		PRERESOLUTION, POSTRESOLUTION
+	}
+
+	InferenceState inferenceState;
+
+	/**
+	 * This type is used when invoking method 'performInference'. Purpose of the
+	 * inference: STRATEGY_AND_MEU indicates the inference performed is aimed to
+	 * calculate the strategy and the global utility (maximum expected utility)
+	 * POSTERIOR_PROB indicates that the inference's objective is calculating
+	 * some posterior probability POSTERIOR_UTIL indicates that the inference's
+	 * objective is calculating some posterior utility EXPECTED_UTIL indicates
+	 * the inference performed is aimed to calculate the expected utilities of a
+	 * policy
+	 */
+	public enum InferencePurpose {
+		STRATEGY_AND_MEU, POSTERIOR_PROB, POSTERIOR_UTIL, EXPECTED_UTIL
+	}
+
+	// ** OUTPUTS OF THE RESOLUTION PHASE **//
+	private HashMap<Variable, Potential> strategy;
+	private TablePotential globalUtility;
+	// Auxiliar output corresponding to a decision
+	private TablePotential expectedUtility;
+
+	/** Set of network types where the algorithm can be applied. */
+	private List<NetworkType> networkTypesApplicable;
+
+	/**
+	 * Set of additional constraints that the ProbNet must satisfy in
+	 * conjunction with the constraints typical of the network types. Its
+	 * initial value must be null, instead of an empty ArrayList<PNCconstraint>,
+	 * so that the method getRequiredConstraints of its child classes detect
+	 * when this property has not been initialized
+	 */
+	private List<PNConstraint> additionalConstraints;
+
+	/**
+	 * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
+	 */
+	protected static List<PNConstraint> initializeAdditionalConstraints() {
+		List<PNConstraint> constraints;
+		constraints = new ArrayList<PNConstraint>();
+		// Necessary???
+		// constraints.add(new NoMixedParents());
+		// The ProbNet has to have at least one utility node
+		constraints.add(new UtilityNodes());
+		// The ProbNet has no super-value node
+		constraints.add(new NoSuperValueNode());
+		// Only directed links (necessary?)
+		constraints.add(new OnlyDirectedLinks());
+		// And no cycles
+		constraints.add(new NoCycle());
+
+		return constraints;
+	}
+
+	/**
+	 * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
+	 *         algorithm can be applied: Bayesian networks and influence
+	 *         diagrams.
+	 */
+	protected static List<NetworkType> initializeNetworkTypesApplicable() {
+		List<NetworkType> networkTypes;
+		networkTypes = new ArrayList<NetworkType>();
+		networkTypes.add(BayesianNetworkType.getUniqueInstance());
+		networkTypes.add(InfluenceDiagramType.getUniqueInstance());
+		networkTypes.add(MPADType.getUniqueInstance());
+		return networkTypes;
+	}
+
+	/**
+	 * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
+	 *         algorithm can be applied: Bayesian networks and influence
+	 *         diagrams.
+	 */
+	protected final List<NetworkType> getNetworkTypesApplicable() {
+
+		if (networkTypesApplicable == null) {
+			networkTypesApplicable = initializeNetworkTypesApplicable();
+		}
+
+		return networkTypesApplicable;
+	}
+
+	/**
+	 * @return The additional constraints. If it is null then it is initialized.
+	 */
+	protected final Collection<PNConstraint> getAdditionalConstraints() {
+
+		if (additionalConstraints == null) {
+			additionalConstraints = initializeAdditionalConstraints();
+		}
+
+		return additionalConstraints;
+	}
+
+	/*
+	 * (non-Javadoc)
+	 * 
+	 * @see
+	 * org.openmarkov.core.inference.InferenceAlgorithm#isEvaluable(org.openmarkov
+	 * .core.model.network.ProbNet)
+	 */
+	@Override
+	public boolean isEvaluable(ProbNet probNet) {
+		boolean isApplicable;
+
+		// TODO Check global constraints for it can be called from API?
+
+		List<NetworkType> networkTypes = initializeNetworkTypesApplicable();
+
+		isApplicable = false;
+		// Check that there is a network type applicable equal to type of
+		// probNet
+		for (int i = 0; (i < networkTypes.size()) && !isApplicable; i++) {
+			isApplicable = (networkTypes.get(i) == probNet.getNetworkType());
+		}
+
+		// Check that the probNet satisfies the specific constraints of the
+		// algorithm
+
+		// Constrainst according to Shatcher's algorithm
+
+		// It is said to be oriented if it contains a value node. In this case,
+		// we will allow to have more than one value node, but not super-value
+		// nodes.
+
+		// (1) the directed graph has no cycles --> included in additionalConstraints
+		// (necessary?) // OnlyDirectedLinks?
+
+		if (isApplicable) {
+			List<PNConstraint> additionalConstraints;
+			additionalConstraints = initializeAdditionalConstraints();
+			for (int i = 0; (i < additionalConstraints.size()) && isApplicable; i++) {
+				isApplicable = additionalConstraints.get(i).checkProbNet(
+						probNet);
+			}
+		}
+
+
+		// (2) the value node, if present, has no successors, and
+		// This constraint is fulfilled by the ProbNet, isn't it?
+		Iterator<ProbNode> upnIterator = probNet.getProbNodes(NodeType.UTILITY)
+				.iterator();
+
+		while (upnIterator.hasNext() && isApplicable) {
+			isApplicable = (upnIterator.next().getNode().getChildren().size() == 0);
+		}
+
+		// TODO
+		// (3) there is a directed path that contains all of the
+		// decision nodes
+
+		// Just with a topological check is not enough...
+		// In Elvira was also checked that at least one decision node
+		// was connected to the utility node
+
+		if (isApplicable) {
+			// isApplicable = pathBetweenDecisions();
+		}
+
+		return isApplicable;
+	}
+
+	/**
+	 * @param globalUtility
+	 *            Sets the field 'globalUtility'
+	 */
+	public void setGlobalUtility(TablePotential globalUtility) {
+		this.globalUtility = globalUtility;
+	}
+
+	/**
+	 * 
+	 * Method to add non-forgetting arcs.
+	 * The assumption of “no forgetting” is made explicit by arcs
+	 * from predecessors of decision nodes
+	 */
+
+	private void addNoForgettingArcs() {
+
+		List<Variable> decisionVariables = this.probNet
+				.getVariables(NodeType.DECISION);
+
+		List<Variable> orderedVariables;
+
+		Variable higherVariable;
+		Variable lowerVariable;
+		List<Node> nodesParentsHigherVariable;
+
+		// It's only necessary to add "no forgetting arcs"
+		// when there's more than one decision node
+		if (decisionVariables.size() > 1) {
+			orderedVariables = sortTopologically(probNet, decisionVariables);
+
+			for (int i = 0; i < orderedVariables.size() - 1; i++) {
+
+				higherVariable = orderedVariables.get(i);
+				lowerVariable = orderedVariables.get(i + 1);
+				nodesParentsHigherVariable = this.probNet
+						.getProbNode(higherVariable).getNode().getParents();
+				// All the parents of the upper decision have to be parents of
+				// the lower decision
+				for (Node nodeParentsHigherVariable : nodesParentsHigherVariable) {
+					// If the parent node is not already parent of the
+					if (!nodeParentsHigherVariable.isParent(this.probNet
+							.getProbNode(lowerVariable).getNode())) {
+						try {
+							this.probNet
+							.addLink(
+									this.probNet.getProbNode(
+											nodeParentsHigherVariable)
+											.getVariable(),
+											lowerVariable, true);
+						} catch (NodeNotFoundException
+								| ProbNodeNotFoundException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						}
+					}
+				}
+				// The upper decision has to be father of the lower decision
+				// also
+				if (!this.probNet
+						.getProbNode(higherVariable)
+						.getNode()
+						.isParent(
+								this.probNet.getProbNode(lowerVariable)
+								.getNode())) {
+					try {
+						this.probNet.addLink(higherVariable, lowerVariable,
+								true);
+					} catch (NodeNotFoundException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+				}
+			}
+		}
+	}
+
+	private ProbNet pruneNetwork(ProbNet net) {
+
+
+		// in order to use the same prune method the "utility" variable should
+		// be considered "variableOfInterest", no?
+
+
+		// this way we could avoid to modify the method "removeBarrenNodes" in
+		// ProbNetOperations
+
+		// In Variable Elimination this is not the case because 
+		// in order to prune the network a Markov network is used...
+		// So the code can be changed here to use a Markov Network
+
+		List<Variable> variablesOfInterest = net.getVariables(NodeType.UTILITY);
+
+		EvidenceCase evidence = null;
+
+		try {
+			evidence = joinPreAndPostResolutionEvidence();
+		} catch (IncompatibleEvidenceException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+
+		return ProbNetOperations.getPruned(net, variablesOfInterest,evidence);
+
+
+	}
+
+	public ArcReversal(ProbNet probNet) throws NotEvaluableNetworkException {
+
+		super(probNet);
+		this.probNet = probNet.copy();
+		this.pNESupport = this.probNet.getPNESupport();
+		setInferenceStateAndInitializeStructures(InferenceState.PRERESOLUTION);
+		setConditioningVariables(new ArrayList<Variable>());
+		
+	}
+
+	// PRE & POST also for this algorithm in the same class?
+	private EvidenceCase joinPreAndPostResolutionEvidence()
+			throws IncompatibleEvidenceException {
+		EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
+		try {
+			evidence.addFindings(getPostResolutionEvidence().getFindings());
+		} catch (InvalidStateException e) {
+			e.printStackTrace();
+		}
+		return evidence;
+	}
+
+	/**
+	 * @param state
+	 *            Sets the inference state and initialize the structures if the
+	 *            state is 'PRERESOLUTION'
+	 */
+	private void setInferenceStateAndInitializeStructures(InferenceState state) {
+
+		inferenceState = state;
+		switch (state) {
+		case PRERESOLUTION:
+			strategy = new HashMap<Variable, Potential>();
+			globalUtility = null;
+			break;
+		default:
+			break;
+		}
+	}
+
+	@Override
+	public Potential getOptimizedPolicy(Variable decisionVariable)
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public Potential getExpectedUtilities(Variable decisionVariable)
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public TablePotential getGlobalUtility()
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public HashMap<Variable, TablePotential> getProbsAndUtilities()
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+
+
+		List<Variable> variablesOfInterest = probNet.getVariables();
+		HashMap<Variable, TablePotential> probs = null;
+		ProbNet prunedNet = null;
+
+		probs = new HashMap<Variable, TablePotential>();
+
+		EvidenceCase evidence = joinPreAndPostResolutionEvidence();
+
+		boolean needToCheckIfEvidenceIsCompatible;
+
+		needToCheckIfEvidenceIsCompatible = evidence.getFindings().size() == this.probNet.getChanceAndDecisionVariables().size();
+
+		if (needToCheckIfEvidenceIsCompatible) {
+			checkIfEvidenceIsCompatible(probNet, evidence);
+		}
+
+		// After checking the prerequisites of the network,
+		// Shachter's algorithms continues, first of all,
+		// adding "no forgetting" arcs
+		addNoForgettingArcs();
+
+		// and eliminating all barren nodes
+		prunedNet = pruneNetwork(probNet);
+
+		// probs = getIndividualProbabilitiesAndUtilitiesAfterFirstPrune(probNet, variablesOfInterest);
+
+		TablePotential jointProbability = null;
+
+		// The method performInference is not correctly defined. As of now, the definition is taken from VariableElimination.
+		// The method is only working in a pre-resolution state and only modifies the links in the probabilistic network,
+		// it makes nothing with the potentials.
+
+		// According to the algorithm, when only the utility node remains 
+		// "At that point, it has determined all of the optimal policies and computed the maximal
+		// expected utility."
+
+		jointProbability = performInference(prunedNet, InferencePurpose.POSTERIOR_PROB, variablesOfInterest, evidence);
+
+		return null;
+
+		/*
+		for (Variable variable : variablesOfInterest) {
+			probs.put(variable,
+					getIndividualProbabilityOrUtility(this.probNet, variable, evidence));
+		}
+
+		return probs;
+		 */
+	}
+
+
+	@Override
+	public HashMap<Variable, TablePotential> getProbsAndUtilities(
+			List<Variable> variablesOfInterest)
+					throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public TablePotential getJointProbability(List<Variable> variables)
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		// TODO Auto-generated method stu
+
+		return null;
+	}
+
+	/**
+	 * To get the number of decisions in the diagram.
+	 * 
+	 * @return the number of decisions.
+	 */
+
+	private int numberOfDecisions() {
+		// Return the number of decisions
+		return this.probNet.getProbNodes(NodeType.DECISION).size();
+	}
+
+	/*	private List<ProbNode> order(ProbNet pN) {
+		// i is certain node
+		// S(i) are the direct successors if i
+		// S(i) = {j (pert.) N: (i, j) (pert.) A},
+
+		// Take a node that belongs to M
+		// which direct sucessors are not in M
+		// In the first step, this means that
+		// the algorithm is taking a node that has no
+		// children.
+
+
+	 * IF W != 0 THEN RETURN (APPEND (order(M\W),W)) ELSE IF M=0 THEN
+	 * RETURN(W) ELSE ERROR ("Cycle in graph")
+
+
+	 *//** A partial order is a list of lists of variables. *//*
+
+		boolean nodeFound = false;
+		List<ProbNode> pnOrdered = new ArrayList<ProbNode>();
+		Iterator<ProbNode> pnIterator = pN.getProbNodes().iterator();
+		ProbNode probNode = null;
+
+		while (!nodeFound && pnIterator.hasNext()) {
+			probNode = pnIterator.next();
+
+			if (probNode.getNode().getNumChildren() == 0) {
+				nodeFound = true;
+			}
+		}
+
+		if (nodeFound) {
+			pN.removeProbNode(probNode);
+			pnOrdered.add(probNode);
+			pnOrdered.addAll(order(pN));
+		} else {
+			if (pN.getProbNodes().size() != 0) {
+				// cycle
+				return null;
+			}
+		}
+
+		return pnOrdered;
+
+	}*/
+
+	/**
+	 * Checks that there is a path between the decision nodes and the utility
+	 * node.
+	 * 
+	 * @return <code>true</code> if OK, <code>false</code> in other case.
+	 */
+	// Is this a possible new constraint???
+	private boolean pathBetweenDecisions() {
+		Node lastDecision;
+
+		List<ProbNode> decisionProbNodes = this.probNet
+				.getProbNodes(NodeType.DECISION);
+		List<ProbNode> utilityProbNodes = this.probNet
+				.getProbNodes(NodeType.UTILITY);
+
+		boolean reachable = false;
+
+		// Check if the utility node is accessible from
+		// the last decision
+		for (ProbNode utilityProbNode : utilityProbNodes) {
+			for (Node utilityNodeParent : utilityProbNode.getNode()
+					.getParents()) {
+				try {
+					if (this.probNet.getProbNode(utilityNodeParent)
+							.getNodeType() == NodeType.DECISION) {
+						reachable = true;
+						// make this better...
+						return reachable;
+					}
+				} catch (ProbNodeNotFoundException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+			}
+		}
+		return reachable;
+	}
+
+	/**
+	 * Uses the algorithm by Kahn (1962)
+	 * 
+	 * @param probNet
+	 * @param variablesToSort
+	 */
+	public static List<Variable> sortTopologically(ProbNet probNet,
+			List<Variable> variablesToSort) {
+		Graph graph = probNet.getGraph().copy();
+		List<Variable> sortedVariables = new ArrayList<Variable>(
+				variablesToSort.size());
+		// Empty list that will contain the sorted elements
+		Stack<Node> s = new Stack<Node>();
+		// Set of all nodes with no incoming edges
+		ArrayList<Node> l = new ArrayList<Node>();
+		// Look for variables/nodes with no parents
+		for (Node node : graph.getNodes()) {
+			if (node.getParents().size() == 0) {
+				s.push(node);
+			}
+		}
+		// while S is non-empty do
+		while (!s.isEmpty()) {
+			// remove a node n from S
+			Node n = s.pop();
+			// insert n into L
+			l.add(n);
+			// for each node m with an edge e from n to m do
+			for (Node m : n.getChildren()) {
+				// remove edge e from the graph
+				graph.removeLink(n, m, true);
+				// if m has no other incoming edges then insert m into S
+				if (m.getParents().isEmpty()) {
+					s.push(m);
+				}
+			}
+		}
+		// fill sortedVariables list with filtering the l list with the list of
+		// variables to sort
+		for (Node node : l) {
+			if (variablesToSort.contains(((ProbNode) node.getObject())
+					.getVariable())) {
+				sortedVariables
+				.add(((ProbNode) node.getObject()).getVariable());
+			}
+		}
+		return sortedVariables;
+	}
+
+	// Methods created for CRemove...
+	public static boolean checkIfIncludeInMarkovDecisionNetwork(
+			TablePotential probabilityPotential) {
+		// TODO Auto-generated method stub
+		return false;
+	}
+
+	public static boolean checkIfAddToConstantPotentials(
+			TablePotential utilityPotential) {
+		// TODO Auto-generated method stub
+		return false;
+	}
+
+
+
+
+	/**
+	 * Checks if the evidence is compatible with the network (structure and
+	 * potentials)
+	 * 
+	 * @param net
+	 * @param evidence
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 * @throws UnexpectedInferenceException
+	 */
+	private void checkIfEvidenceIsCompatible(ProbNet net, EvidenceCase evidence)
+			throws IncompatibleEvidenceException,
+			UnexpectedInferenceException {
+		TablePotential pot = getJointProbabilityOrUtility(net, InferencePurpose.POSTERIOR_PROB,
+				evidence.getVariables(), new EvidenceCase());
+		if (pot.getValue(evidence) <= 0.0) {
+			throw new IncompatibleEvidenceException(
+					"The probability of the introduced evidence is 0.0");
+		}
+	}
+
+	/**
+	 * Prunes the <code>net</code> (which would probably has been pruned before
+	 * in the case of computation of marginal probabilities). After that, it
+	 * projects the evidence in the pruned net and eliminates the variables that
+	 * does not belong to <code>queryVariables</code> or to the
+	 * <code>evidence</code> variables. When this finishes the method multiplies
+	 * the remaining potentials and returns them.
+	 * 
+	 * @param purpose
+	 * @param queryVariables
+	 *            <code>ArrayList</code> of <code>Variable</code>.
+	 * @param evidence
+	 *            <code>EvidenceCase</code>.
+	 * @return One potential with the <code>variablesOfInterest</code>
+	 *         probability table.
+	 * @throws NotEnoughMemoryException
+	 * @throws UnexpectedInferenceException
+	 * @throws IncompatibleEvidenceException
+	 */
+	protected TablePotential getJointProbabilityOrUtility(ProbNet net, InferencePurpose purpose,
+			List<Variable> queryVariables, EvidenceCase evidence)
+					throws UnexpectedInferenceException,
+					IncompatibleEvidenceException {
+
+		if (inferenceState == InferenceState.PRERESOLUTION) {
+			try {
+				resolveNetworkIfThereAreDecisionsWithoutPolicy();
+			} catch (WrongCriterionException e) {
+				e.printStackTrace();
+			}
+			setInferenceStateAndInitializeStructures(InferenceState.POSTRESOLUTION);
+		}
+
+		TablePotential jointProbability = null;
+
+		jointProbability = performInference(net, purpose, queryVariables, evidence);
+
+		return jointProbability;
+	}
+
+	/**
+	 * resolves the network if it has some decision whose policy has to be
+	 * calculated.
+	 * 
+	 * @throws IncompatibleEvidenceException
+	 * @throws NotEnoughMemoryException
+	 * @throws UnexpectedInferenceException
+	 * 
+	 */
+	private void resolveNetworkIfThereAreDecisionsWithoutPolicy() throws 
+	WrongCriterionException, IncompatibleEvidenceException, UnexpectedInferenceException {
+
+		boolean thereAreDecWithoutPolicy;
+		List<Variable> decisions = probNet.getVariables(NodeType.DECISION);
+
+		thereAreDecWithoutPolicy = false;
+
+		for (int i = 0; (i < decisions.size()) && !thereAreDecWithoutPolicy; i++) {
+			thereAreDecWithoutPolicy = !hasImposedPolicy(decisions.get(i));
+		}
+
+		if (thereAreDecWithoutPolicy) {
+			resolveNetwork();
+		}
+	}
+
+
+	/**
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 *             Resolves the network: Computes the optimized policies and the
+	 *             global utility. The new state is POSTRESOLUTION.
+	 * @throws UnexpectedInferenceException
+	 */
+	private void resolveNetwork() throws WrongCriterionException,
+	IncompatibleEvidenceException, UnexpectedInferenceException {
+
+		resolveNetwork(InferencePurpose.STRATEGY_AND_MEU);
+
+	}
+
+
+	/**
+	 * @throws NotEnoughMemoryException
+	 * @throws IncompatibleEvidenceException
+	 *             Resolves the network: Computes the optimized policies and the
+	 *             global utility. The new state is POSTRESOLUTION.
+	 * @throws UnexpectedInferenceException
+	 */
+	private void resolveNetwork(InferencePurpose purpose) throws WrongCriterionException,
+	IncompatibleEvidenceException, UnexpectedInferenceException {
+
+		ProbNet reducedProbNet = null;
+		//reducedProbNet = constructAuxiliaryNetwork(probNet,null,null);
+		TablePotential auxGlobalUtility = performInference(reducedProbNet, purpose,
+				new ArrayList<Variable>(), new EvidenceCase(getPreResolutionEvidence()));
+		if (purpose== InferencePurpose.STRATEGY_AND_MEU){
+			globalUtility = auxGlobalUtility;
+		}
+		else{
+			expectedUtility = auxGlobalUtility;
+		}
+
+		inferenceState = InferenceState.POSTRESOLUTION;
+
+	}
+
+	/**
+	 * This method has been designed to be used in both states: PRERESOLUTION
+	 * and POSTRESOLUTION. It implements the basic variable elimination scheme.
+	 * In PRESOLUTION state it computes the optimized policies and the global
+	 * utility. In POSTRESOLUTION state it calculates the posterior
+	 * probabilities and utilities.
+	 * 
+	 * @param network
+	 * @throws WrongCriterionException
+	 */
+
+
+	/*	 
+	   Shachter's algorithm preconditions
+	   check for oriented (one value node) --> DONE (check global prerequisites)
+	   regular influence diagram --> DONE (check decisions are ordered 
+	            							and that directed path between decision nodes
+	            							and path from last decision to value node)
+		and "no forgetting" arcs --> DONE
+
+		eliminate all barren nades --> DONE (here we are working with the pruned net
+	 */
+
+	private TablePotential performInference(ProbNet network, InferencePurpose purpose,
+			List<Variable> queryVariables, EvidenceCase evidence)
+					throws UnexpectedInferenceException,
+					IncompatibleEvidenceException {
+		TablePotential posteriorProbOrUtil = null;
+
+		ProbNet net = network.copy();
+		ProbNet auxNetCheckingPaths;
+
+		Node i = null;
+
+		//List<Variable> queryVariablesForPrune;
+
+		Node auxChildrenNode;
+		List<Node> auxChildren;
+		Iterator<Node> auxChildrenIterator;
+
+		ProbNode auxProbNode1;
+		ProbNode auxProbNode2;
+
+		//TODO: make test with more than one value node...
+		// If no super-value nodes, when a decision node has more than one children, this have to be utilty nodes, 
+		// so the expected utility will be a sum of them
+
+
+		// The conditional predecessor of the utility nodes of the network are retrieved
+		List<Node> utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(net);
+		// While the value node has conditional predecessors
+		while (utilityProbNodesConditionalPredecessors.size() != 0) {
+			// check if there exists a chance node that is conditional predecessor
+			// of a value node and whose only successor is that value node
+			i = getChanceNodeCPandOSValueNode(net);
+			// if a node of these characteristics is found,
+			if (i != null) {
+				// then, node has to be removed
+				try {
+					/*
+					Shachter theorem 1 
+					node i may be removed by conditional expectation
+					by conditional expectation. Afterward,
+					the value node inherits all of the conditional
+					predecessors from node i, and thus the process creates
+					no new barren nodes.
+					 */
+					removeChanceNode(net, net.getProbNode(i));
+				} catch (ProbNodeNotFoundException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+			}
+			// If such a node is not found, a new kind of node must be looked for:	
+			else {
+				// A decision node that is a conditional predecessor of a value node
+				// and that the conditional predecessors of that value node
+				// are a proper subset of the union of that node and its informational predecessors
+				// (So that the chance nodes are known when the decisions are made...)
+				i = getDecisionNodeCPValueNodeAndCPSubsetIPuI(net);
+				// if a node of these characteristics is found,
+				if (i != null) {
+					// then, node has to be removed
+					try {
+						// no need to take in count the need of making links between IP of
+						// the decision node and the value node because the value node
+						// is already linked to them (because of the no-forgetting-arcs, right?)
+						net.removeProbNode(net.getProbNode(i));
+					} catch (ProbNodeNotFoundException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+					// eliminate barren nodes
+					net = pruneNetwork(net);					
+				}
+				else {
+					// We look for a chance node that is:
+					//   - contional predecessor of the utility node
+					//   - has not a decision node among its children
+					i = getChanceNodeCPValueNodeAndNoDecisionChildren(net);
+					// while the node i has children that are chance nodes...
+					auxChildren = i.getChildren();
+					auxChildrenIterator = auxChildren.iterator();
+					while (auxChildrenIterator.hasNext()) {
+						auxChildrenNode = auxChildrenIterator.next();
+						try {
+							if (net.getProbNode(auxChildrenNode).getNodeType() == NodeType.CHANCE) {
+								// fetch a chance node j that has no other directed path with i:
+								// As i and j are connected through a link, if this link is removed and no other path is found,
+								// the node j is found
+								auxNetCheckingPaths = net.copy();
+								// (Because the copy of the network doesn't make exact copies of the Nodes)
+								auxProbNode1 = auxNetCheckingPaths.getProbNode(net.getProbNode(i).getName());
+								auxProbNode2 = auxNetCheckingPaths.getProbNode(net.getProbNode(auxChildrenNode).getName());
+								auxNetCheckingPaths.removeLink(auxProbNode1, auxProbNode2, true);
+								if (!auxNetCheckingPaths.existsPath(auxProbNode1, auxProbNode2, true)) {
+									// The arc (i,j) can be reversed
+									reverseArc(net,net.getProbNode(i),net.getProbNode(auxChildrenNode));
+								}
+							}
+						} catch (ProbNodeNotFoundException e) {
+							// TODO Auto-generated catch block
+							e.printStackTrace();
+						}
+					}
+					// after all these actions are taken, the node i can be removed
+					// but it has not to be a barren node, because it will be a conditional predecessor
+					// of the utility node
+					try {
+						removeChanceNode(net,net.getProbNode(i));
+					} catch (ProbNodeNotFoundException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+				}
+
+			}
+			// The network has changed, so the conditional predecessor of the utility nodes are updated
+			utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(net);
+		}
+
+		System.out.println(net);
+
+		return posteriorProbOrUtil;
+
+	}
+
+
+	private List<Node> getUtilityProbNodesConditionalPredecessors (ProbNet probNet) {
+		List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);
+		List<Node> utilityProbNodesCP = new ArrayList<Node>();
+
+		for (ProbNode utilityProbNode : utilityProbNodes) {
+			utilityProbNodesCP.addAll(utilityProbNode.getNode().getParents());
+		}
+		return utilityProbNodesCP;
+	}
+
+	private List<Node> getUtilityProbNodeConditionalPredecessors (ProbNet probNet, ProbNode utilityProbNode) {
+		//List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);
+		List<Node> utilityProbNodeCP = new ArrayList<Node>();
+
+		utilityProbNodeCP.addAll(utilityProbNode.getNode().getParents());
+
+		return utilityProbNodeCP;
+	}
+
+	/**
+	 * 
+	 * @precondition The node is a chance node
+	 * @param probNet
+	 * @param i
+	 * @return 
+	 */
+	private void removeChanceNode (ProbNet probNet, ProbNode node) {	
+
+		List <Node> newConditionalPredecessors;
+		List<Node> nodeChildrens;
+		List<Node> childrenParents;
+
+		if (node.getNodeType() == NodeType.CHANCE) {
+			// The children of the node
+			nodeChildrens = node.getNode().getChildren();
+			// Is it possible to have more than one children or should it be considered as a precondition that it cannot happen? 
+			// (in the case of multiple utility nodes...)
+			for (Node nodeChildren : nodeChildrens) {
+				// C_new(v) <- C_old(v) U C(i) \ {i}
+				newConditionalPredecessors = node.getNode().getParents();
+				// is it necessary the next step? Could the nodes have been sharing any father?
+				childrenParents = nodeChildren.getParents();
+				for (Node newConditionalPredecessor : newConditionalPredecessors) {
+					try {
+						// if the node was not already father of the children node (necessary? could it happen?)
+						if (!childrenParents.contains(newConditionalPredecessor)) {
+							probNet.addLink(probNet.getProbNode(newConditionalPredecessor), probNet.getProbNode(nodeChildren), true);
+						}
+					} catch (ProbNodeNotFoundException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
+					}
+				}
+			}
+			// the node is then removed
+			probNet.removeProbNode(node);
+		}
+	}
+
+	/**
+	 * 
+	 * @param probNet
+	 * @return A node that is a chance node and a conditional predecessor of a value node
+	 * 		   and has as only successor that same value node. If there is not a
+	 * 		   node with these characteristics, the methods returns null
+	 * 
+	 */
+	private Node getChanceNodeCPandOSValueNode(ProbNet probNet) {
+		Node node = null;
+		Node auxNode = null;
+
+		boolean nodeFound = false;
+
+		// We fetch all the conditional predecessors of the utility probNodes
+		List<Node> utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(probNet);
+		// We create an iterator on the conditional predecessors
+		Iterator<Node> utilityProbNodesConditionalPredecessorsIterator = utilityProbNodesConditionalPredecessors.iterator();
+		// The conditional predecesors are iterated, if the kind of node that is being looked for is not found
+		while (utilityProbNodesConditionalPredecessorsIterator.hasNext() && !nodeFound) {
+			auxNode = utilityProbNodesConditionalPredecessorsIterator.next();
+			// The auxiliary node is a chance node and a conditional predecessor (direct predecessor) 
+			// of a value node
+			// and if it has only one children, this can only be that value node,
+			// so the kind of node that is being looked for is found
+			try {
+				if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE && auxNode.getChildren().size() == 1) {
+					nodeFound = true;
+					node = auxNode;
+				}
+			} catch (ProbNodeNotFoundException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+		return node;
+	}
+
+	/**
+	 * 
+	 * @param probNet
+	 * @return A decision node that is a conditional predecessor of a value node
+	 *         and that the conditional predecessors of that value node
+	 *         are a proper subset of the union of that node and its informational predecessors
+	 *         If there is not a node with these characteristics, the methods returns null
+	 * 
+	 */
+	private Node getDecisionNodeCPValueNodeAndCPSubsetIPuI(ProbNet probNet) {
+
+		Node node = null;
+		Node auxNode = null;
+		ProbNode auxUtilityNode = null;
+
+		boolean nodeFound = false;
+
+		List<Node> informationalPredecessorAndDecisionNode = new ArrayList<Node>(); 
+
+		List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);
+		Iterator<ProbNode> utilityProbNodesIterator = utilityProbNodes.iterator();
+
+		//TODO: check what happens with multiple utility nodes. Isolation between them?
+		//TODO: check proper subset. It cannot be same size, can it?
+
+		// The utility nodes are iterated, if the kind of node that is being looked for is not found
+		while (utilityProbNodesIterator.hasNext() && !nodeFound) {
+			auxUtilityNode = utilityProbNodesIterator.next();
+			// We fetch all the conditional predecessors of a utility probNode
+			List<Node> utilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, auxUtilityNode);
+			// We create an iterator on the conditional predecessor of that utility node
+			Iterator<Node> utilityProbNodeConditionalPredecesorsIterator = utilityProbNodeConditionalPredecessors.iterator();
+			// The conditional predecesors are iterated, if the kind of node that is being looked for is not found
+			while (utilityProbNodeConditionalPredecesorsIterator.hasNext() && !nodeFound) {
+				auxNode = utilityProbNodeConditionalPredecesorsIterator.next();
+				try {
+					// If the auxiliary node is a decision node 
+					// and the conditional predecessors of the utility node are a proper subset (or subset?) of
+					// its informational predecessors (its direct predecessors, so its parents)
+					// and the node itself,  
+					// the kind of node that is being looked for is found
+					if (probNet.getProbNode(auxNode).getNodeType() == NodeType.DECISION) {
+						// in each iteration, the informational predecessors of the decision node 
+						// must be clear
+						informationalPredecessorAndDecisionNode.clear();
+						informationalPredecessorAndDecisionNode.addAll(auxNode.getParents());
+						informationalPredecessorAndDecisionNode.add(auxNode);
+						if (informationalPredecessorAndDecisionNode.containsAll(utilityProbNodeConditionalPredecessors) && 
+								utilityProbNodeConditionalPredecessors.size() <= informationalPredecessorAndDecisionNode.size()) {
+							nodeFound = true;
+							node = auxNode;
+						}
+					}
+				} catch (ProbNodeNotFoundException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+			}
+		}
+
+		return node;
+	}
+
+
+	/**
+	 * 
+	 * @param probNet
+	 * @return A chance node that is a conditional predecessor of a utility node
+	 * 		   and has not a decision node among its children.
+	 *         If there is not a node with these characteristics, the methods returns null.
+	 */
+	private Node getChanceNodeCPValueNodeAndNoDecisionChildren(ProbNet probNet) {
+		Node node = null;
+		Node auxNode = null;
+
+		boolean nodeFound = false;
+		boolean allAuxNodeChildrenNoDecisionNodes = true;
+
+		Iterator<Node> auxNodeChildrenIterator;
+
+		// We fetch all the conditional predecessors of the utility probNodes
+		List<Node> utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(probNet);
+		// We create an iterator on the conditional predecessors
+		Iterator<Node> utilityProbNodesConditionalPredecessorsIterator = utilityProbNodesConditionalPredecessors.iterator();
+		// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
+		while (utilityProbNodesConditionalPredecessorsIterator.hasNext() && !nodeFound) {
+			// If the auxiliary node is a chance node and a conditional predecessor 
+			// and among its children, there are no decision node,
+			// then the kind of node that is being looked for is found
+			auxNode = utilityProbNodesConditionalPredecessorsIterator.next();
+			try {
+				if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE) {
+					auxNodeChildrenIterator = auxNode.getChildren().iterator();
+					allAuxNodeChildrenNoDecisionNodes = true;
+					while (auxNodeChildrenIterator.hasNext() && allAuxNodeChildrenNoDecisionNodes) {
+						if (probNet.getProbNode(auxNodeChildrenIterator.next()).getNodeType() == NodeType.DECISION) {
+							allAuxNodeChildrenNoDecisionNodes = false;
+						}
+					}
+					if (allAuxNodeChildrenNoDecisionNodes) {
+						nodeFound = true;
+						node = auxNode;
+					}
+				}
+			} catch (ProbNodeNotFoundException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+		return node;
+	}
+
+	// The method has to be changed.
+	// For now, it just reverse the arcs and share the parent nodes between the nodes
+	// Maybe it would be better to create an "edit",
+	// modifying InvertLinkEdit and adapting it to include
+	// all the necessary actions required by arc reversal
+	private void reverseArc(ProbNet probNet,ProbNode i,ProbNode j) {
+
+		// The parents of i are retrieved
+		List<Node> iParents = i.getNode().getParents();
+		// The parents of j are retrieved
+		List<Node> jParents = j.getNode().getParents();
+		// The nodes will share their parents
+		List<Node> newParents;
+		
+		// {C(i) \ C(j)} must be parents of j
+		// The new parents of j will be those nodes that are parents of i
+		newParents = iParents;
+		// and weren't already parents of j
+		newParents.removeAll(jParents);
+		
+		// The new links are created 
+		for (Node newParent : newParents) {
+			try {
+				probNet.addLink(probNet.getProbNode(newParent), j, true);
+			} catch (ProbNodeNotFoundException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+
+		// {C(j) \ C(i) \ i} must be parents of i
+		// The new parents of i will be those nodes that are parents of j
+		newParents = jParents;
+		// and weren't already parents of i
+		newParents.removeAll(iParents);
+		// excluding also the i node itself
+		newParents.remove(i.getNode());
+		
+		// The new links are created
+		for (Node newParent : newParents) {
+			try {
+				probNet.addLink(probNet.getProbNode(newParent), i, true);
+			} catch (ProbNodeNotFoundException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+
+		// The link between i and j can be removed
+		probNet.removeLink(i, j, true);
+		// and the link between j and i can be created
+		probNet.addLink(j, i, true);
+		
+	}
 
 }
