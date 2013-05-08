@@ -477,8 +477,8 @@ public class ArcReversal extends InferenceAlgorithm {
 		// "At that point, it has determined all of the optimal policies and computed the maximal
 		// expected utility."
 
-		jointProbability = performInference(prunedNet, InferencePurpose.POSTERIOR_PROB, variablesOfInterest, evidence);
-
+		jointProbability = performInference(prunedNet, InferencePurpose.STRATEGY_AND_MEU, variablesOfInterest, evidence); // InferencePurpose.POSTERIOR_PROB
+		
 		return null;
 
 		/*
@@ -653,18 +653,52 @@ public class ArcReversal extends InferenceAlgorithm {
 	}
 
 	// Methods created for CRemove...
-	public static boolean checkIfIncludeInMarkovDecisionNetwork(
-			TablePotential probabilityPotential) {
-		// TODO Auto-generated method stub
-		return false;
+	// TODO Auto-generated method stub
+	/**
+	 * @param potential
+	 * @return True if and only if the potential has to be added to the list of
+	 *         constant potentials. It also detects 0 in probability potentials
+	 *         and then throws IncompatibleEvidenceException
+	 * @throws IncompatibleEvidenceException
+	 */
+	public static boolean checkIfIncludeInMarkovDecisionNetwork(TablePotential potential) {
+
+		return ((potential != null) && (potential.getVariables().size() > 0));
+
 	}
 
-	public static boolean checkIfAddToConstantPotentials(
-			TablePotential utilityPotential) {
-		// TODO Auto-generated method stub
-		return false;
-	}
+	// Methods created for CRemove...
+	// TODO Auto-generated method stub
+	/**
+	 * @param potential
+	 * @return True if and only if the potential has to be added to the list of
+	 *         constant potentials. It also detects 0 in probability potentials
+	 *         and then throws IncompatibleEvidenceException
+	 * @throws IncompatibleEvidenceException
+	 */
+	public static boolean checkIfAddToConstantPotentials(TablePotential potential)
+			throws IncompatibleEvidenceException {
+		PotentialRole role;
+		boolean addPotential;
 
+		if (potential != null) {
+			role = potential.getPotentialRole();
+			addPotential = false;
+			int sizeVariables = potential.getVariables().size();
+			if (role != PotentialRole.UTILITY) {
+				if ((sizeVariables == 0) && (potential.values[0] == 0.0)) {
+					throw new IncompatibleEvidenceException("Incompatible Evidence");
+				}
+				addPotential = false;
+			} else {
+				addPotential = (sizeVariables == 0);
+			}
+		} else {
+			addPotential = false;
+		}
+		return addPotential;
+
+	}
 
 
 
@@ -869,9 +903,8 @@ public class ArcReversal extends InferenceAlgorithm {
 				try {
 					/*
 					Shachter theorem 1 
-					node i may be removed by conditional expectation
-					by conditional expectation. Afterward,
-					the value node inherits all of the conditional
+					node i may be removed by conditional expectation.
+					Afterward, the value node inherits all of the conditional
 					predecessors from node i, and thus the process creates
 					no new barren nodes.
 					 */
@@ -1187,12 +1220,11 @@ public class ArcReversal extends InferenceAlgorithm {
 		
 		TablePotential posteriorUtil = null;
 
-	NodeType nodeType;
-	CReverseArcAREdit edit = null;
+		CReverseArcAREdit edit = null;
 
-	try {
-		edit = new CReverseArcAREdit(probNet, probNet.getProbNode(i).getVariable(), probNet.getProbNode(j).getVariable());
-	} catch (ProbNodeNotFoundException e1) {
+		try {
+			edit = new CReverseArcAREdit(probNet, probNet.getProbNode(i).getVariable(), probNet.getProbNode(j).getVariable());
+		} catch (ProbNodeNotFoundException e1) {
 		// TODO Auto-generated catch block
 		e1.printStackTrace();
 	}
@@ -1305,10 +1337,10 @@ public class ArcReversal extends InferenceAlgorithm {
 			}
 		}
 		TablePotential posteriorUtil = null;
-		if (purpose!=InferencePurpose.EXPECTED_UTIL){
+		//if (purpose!=InferencePurpose.EXPECTED_UTIL){
 		storeGlobalUtilityIfNecessary(isLastVariable, edit);
 		posteriorUtil = getPosteriorUtilityIfNecessary(isLastVariable, edit, purpose);
-		}
+		//}
 		
 		return posteriorUtil;
 

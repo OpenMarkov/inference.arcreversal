@@ -260,41 +260,48 @@ implements UsesVariable {
 		// add edit to remove the variable
 		addEdit(new RemoveNodeEdit(probNet, variable));
 		
+		
 		//TODO Study if Compound edits have to catch the IncompatibleEvidenceException
+		 /*
 		try {
 			newPotentials.removeConstantPotentials();
 		} catch (IncompatibleEvidenceException e) {
 			e.printStackTrace();
 		}
+		*/
 		
 		boolean addNewPotentials;
 		addNewPotentials = false;
-		if (inferenceState==InferenceState.PRERESOLUTION){
-			if (!isLastVariable){
+		//if (inferenceState==InferenceState.PRERESOLUTION){
+		//	if (!isLastVariable){
 				// add edit to add the new potentials
 				addNewPotentials = true;
-			}
-			else{
+		//	}
+		//	else{
 				//globalUtility = newPotentials.utilityPotential;
-			}
-		}
-		else{//POSTRESOLUTION
-			if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)||
-					(inferencePurpose == InferencePurpose.EXPECTED_UTIL)||(!isLastVariable)){
-				addNewPotentials = true;
-			}
-			else{
+		//	}
+		//}
+		//else{//POSTRESOLUTION
+		//	if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)||
+		//			(inferencePurpose == InferencePurpose.EXPECTED_UTIL)||(!isLastVariable)){
+		//		addNewPotentials = true;
+				//	}
+				//	else{
 				posteriorUtility = newPotentials.utilityPotential;
-			}
-		}
+				//	}
+				//}
+		
+		// if (inferenceState = ??? ) ...
+		// ??? mine -> posteriorUtility = newPotentials.utilityPotential;
 		
 		if (addNewPotentials){
 			// add edit to add the new potentials
-			for (Potential newPotential:newPotentials.getListOfProbAndUtilityPotentials()){
-				edits.add(new AddPotentialEdit(probNet, newPotential));
-			}
+			// But the prob potential no need to add, right???
+			//for (Potential newPotential:newPotentials.getListOfProbAndUtilityPotentials()){
+			//	edits.add(new AddPotentialEdit(probNet, newPotential));
+			//}
+			edits.add(new AddPotentialEdit(probNet, newPotentials.getUtilityPotential()));
 		}
-		
 	}
 	
 	
