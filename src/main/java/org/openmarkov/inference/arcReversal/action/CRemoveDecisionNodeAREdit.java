@@ -7,8 +7,8 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.arcReversal.ArcReversal;
-import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
-import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
+//import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
+//import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
 
 
 @SuppressWarnings("serial")
@@ -17,21 +17,24 @@ import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
  * */
 public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 
+	// InferencePurpose purpose, 
+	//,
+	//InferenceState inferenceState
 	public CRemoveDecisionNodeAREdit(ProbNet probNet,
 	                                 List<TablePotential> constantPotentials,
-			InferencePurpose purpose, Variable variableToDelete,
-			ArcReversal arcReversal, boolean isLastVariable,
-			InferenceState inferenceState) {
-		super(probNet, constantPotentials, purpose, variableToDelete,
+			Variable variableToDelete,
+			ArcReversal arcReversal, boolean isLastVariable) {
+		super(probNet, constantPotentials, variableToDelete,
 				arcReversal, CRemoveDecisionNodeAREdit.class,
-				isLastVariable, inferenceState);
+				isLastVariable); // purpose, , inferenceState
 
 	}
 
-	
-	public CRemoveDecisionNodeAREdit(ProbNet probNet,List<TablePotential> constantPotentials,InferencePurpose purpose, 
-			Variable variableToDelete, ArcReversal arcReversal,InferenceState inferenceState) {
-		this(probNet,constantPotentials,purpose,variableToDelete,arcReversal,false,inferenceState);
+	// InferencePurpose purpose,
+	//,InferenceState inferenceState
+	public CRemoveDecisionNodeAREdit(ProbNet probNet,List<TablePotential> constantPotentials, 
+			Variable variableToDelete, ArcReversal arcReversal) {
+		this(probNet,constantPotentials,variableToDelete,arcReversal,false); // purpose,,inferenceState
 	
 	}
 
@@ -41,8 +44,8 @@ public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 		
 		TablePotential[] newPotentials = DiscretePotentialOperations
 			    .multiplyAndMaximizeUniformly(potentials, variable);
-			TablePotential newPotential = 
-				newPotentials[0];
+		
+		TablePotential newPotential = newPotentials[0];
 		if (DiscretePotentialOperations.isThereAUtilityPotential(potentials)){
 			//Save the policy
 			policy = newPotentials[1];

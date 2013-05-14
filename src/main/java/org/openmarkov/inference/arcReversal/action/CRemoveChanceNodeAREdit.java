@@ -6,8 +6,8 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.arcReversal.ArcReversal;
-import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
-import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
+//import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
+//import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
 
 @SuppressWarnings("serial")
 /** Removes a chance node in an Arc Reversal algorithm.
@@ -15,26 +15,26 @@ import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
  * */
 public class CRemoveChanceNodeAREdit extends CRemoveNodeAREdit {
 	
-	
+	//InferencePurpose purpose,
+	//,
+	//InferenceState inferenceState
 	public CRemoveChanceNodeAREdit(ProbNet probNet,
-			List<TablePotential> constantPotentials,
-			InferencePurpose purpose, 
+			List<TablePotential> constantPotentials,	 
 			Variable variableToDelete, 
 			ArcReversal arcReversal,
-			boolean isLastVariable,
-			InferenceState inferenceState) {
-		super(probNet,constantPotentials,purpose,variableToDelete,arcReversal,CRemoveChanceNodeAREdit.class,isLastVariable,inferenceState);
+			boolean isLastVariable) {
+		super(probNet,constantPotentials,variableToDelete,arcReversal,CRemoveChanceNodeAREdit.class,isLastVariable); // purpose, ,inferenceState
 	
 	}
 
-	
+	//InferencePurpose purpose, 
+	//,
+	//InferenceState inferenceState
 	public CRemoveChanceNodeAREdit(ProbNet probNet,
-			List<TablePotential> constantPotentials,
-			InferencePurpose purpose, 
+			List<TablePotential> constantPotentials,	
 			Variable variableToDelete, 
-			ArcReversal arcReversal,
-			InferenceState inferenceState) {
-		this(probNet,constantPotentials,purpose,variableToDelete,arcReversal,false,inferenceState);
+			ArcReversal arcReversal) {
+		this(probNet,constantPotentials,variableToDelete,arcReversal,false); // purpose, ,inferenceState
 	
 	}
 
