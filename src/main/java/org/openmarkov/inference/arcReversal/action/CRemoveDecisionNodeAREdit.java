@@ -40,6 +40,7 @@ public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 
 
 	@Override
+	// Change this...
 	protected TablePotential auxMarginalizePotentials(List<TablePotential> potentials) {	
 		
 		TablePotential[] newPotentials = DiscretePotentialOperations
@@ -48,7 +49,7 @@ public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 		TablePotential newPotential = newPotentials[0];
 		if (DiscretePotentialOperations.isThereAUtilityPotential(potentials)){
 			//Save the policy
-			policy = newPotentials[1];
+			//policy = newPotentials[1].toString();
 		}
 		return newPotential;
 	

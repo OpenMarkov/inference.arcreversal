@@ -37,8 +37,10 @@ import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 //import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.graph.Graph;
+import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
+import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 //import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -55,6 +57,7 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 //import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
+import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 //import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 //import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
@@ -94,42 +97,16 @@ import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
 @InferenceAnnotation(name = "ArcReversal")
 public class ArcReversal extends InferenceAlgorithm {
 
-/*	*//**
-	 * Indicates the state of the InferenceAlgorithm object. PRERESOLUTION
-	 * indicates that the network has been edited and is prepared for any query.
-	 * POSTRESOLUTION indicates that the policy of every decision in network has
-	 * been calculated, and therefore queries about posterior probabilities and
-	 * utilities are accepted.
-	 * 
-	 *//*
-	public enum InferenceState {
-		PRERESOLUTION, POSTRESOLUTION
-	}
-
-	InferenceState inferenceState;*/
-
-/*	*//**
-	 * This type is used when invoking method 'performInference'. Purpose of the
-	 * inference: STRATEGY_AND_MEU indicates the inference performed is aimed to
-	 * calculate the strategy and the global utility (maximum expected utility)
-	 * POSTERIOR_PROB indicates that the inference's objective is calculating
-	 * some posterior probability POSTERIOR_UTIL indicates that the inference's
-	 * objective is calculating some posterior utility EXPECTED_UTIL indicates
-	 * the inference performed is aimed to calculate the expected utilities of a
-	 * policy
-	 *//*
-	public enum InferencePurpose {
-		STRATEGY_AND_MEU, POSTERIOR_PROB, POSTERIOR_UTIL, EXPECTED_UTIL
-	}*/
-
 	// ** OUTPUTS OF THE RESOLUTION PHASE **//
-	private HashMap<Variable, Potential> strategy;
+	private HashMap<Variable, String> strategy;
 	private TablePotential globalUtility;
 	// Auxiliar output corresponding to a decision
 	private TablePotential expectedUtility;
 
 	/** Set of network types where the algorithm can be applied. */
 	private List<NetworkType> networkTypesApplicable;
+
+	private boolean probNetHasOnlyOneValueNode;
 
 	/**
 	 * Set of additional constraints that the ProbNet must satisfy in
@@ -168,9 +145,9 @@ public class ArcReversal extends InferenceAlgorithm {
 	protected static List<NetworkType> initializeNetworkTypesApplicable() {
 		List<NetworkType> networkTypes;
 		networkTypes = new ArrayList<NetworkType>();
-//		networkTypes.add(BayesianNetworkType.getUniqueInstance());
+		//		networkTypes.add(BayesianNetworkType.getUniqueInstance());
 		networkTypes.add(InfluenceDiagramType.getUniqueInstance());
-//		networkTypes.add(MPADType.getUniqueInstance());
+		//		networkTypes.add(MPADType.getUniqueInstance());
 		return networkTypes;
 	}
 
@@ -198,6 +175,10 @@ public class ArcReversal extends InferenceAlgorithm {
 		}
 
 		return additionalConstraints;
+	}
+
+	public HashMap<Variable, String> getStrategy (){
+		return this.strategy;
 	}
 
 	/*
@@ -380,9 +361,10 @@ public class ArcReversal extends InferenceAlgorithm {
 		super(probNet);
 		this.probNet = probNet.copy();
 		this.pNESupport = this.probNet.getPNESupport();
+		this.probNetHasOnlyOneValueNode = this.probNet.getProbNodes(NodeType.UTILITY).size()==1;
 		setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
 		setConditioningVariables(new ArrayList<Variable>());
-		
+
 	}
 
 	// PRE & POST also for this algorithm in the same class?
@@ -405,7 +387,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	// vble: InferenceState state
 	private void setInferenceStateAndInitializeStructures() {
 
-/*		inferenceState = state;
+		/*		inferenceState = state;
 		switch (state) {
 		case PRERESOLUTION:
 			strategy = new HashMap<Variable, Potential>();
@@ -414,10 +396,10 @@ public class ArcReversal extends InferenceAlgorithm {
 		default:
 			break;
 		}*/
-		
-		strategy = new HashMap<Variable, Potential>();
+
+		strategy = new HashMap<Variable, String>();
 		globalUtility = null;
-		
+
 	}
 
 	@Override
@@ -438,7 +420,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	public TablePotential getGlobalUtility()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 		// TODO Auto-generated method stub
-		return null;
+		return this.globalUtility;
 	}
 
 	@Override
@@ -446,22 +428,72 @@ public class ArcReversal extends InferenceAlgorithm {
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
 
-		List<Variable> variablesOfInterest = probNet.getVariables();
-		//HashMap<Variable, TablePotential> probs = null;
-		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();;
-		ProbNet prunedNet = null;
-
-		//probs = new HashMap<Variable, TablePotential>();
-
-		EvidenceCase evidence = joinPreAndPostResolutionEvidence();
+		List<TablePotential> projectedTablePotentials;
+		EvidenceCase evidence = getPreResolutionEvidence();
 
 		boolean needToCheckIfEvidenceIsCompatible;
 
 		needToCheckIfEvidenceIsCompatible = evidence.getFindings().size() == this.probNet.getChanceAndDecisionVariables().size();
 
 		if (needToCheckIfEvidenceIsCompatible) {
-			checkIfEvidenceIsCompatible(probNet, evidence);
+			checkIfEvidenceIsCompatible(this.probNet, evidence);
 		}
+
+		/*
+		for (ProbNode probNode : this.probNet.getProbNodes()) {
+			System.out.print (probNode.getName());
+			System.out.print (" ");
+			System.out.print (probNode.getPotentials());
+			System.out.print (" | ");
+			for (Potential potential : probNode.getPotentials()) {
+				try {
+					System.out.print (potential.getCPT(evidence));
+				} catch (NonProjectablePotentialException
+						| WrongCriterionException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}
+			}
+			System.out.println (" (next) ");
+		}
+		 */
+		if (evidence != null && !evidence.isEmpty()) {
+			try {
+				projectedTablePotentials = this.probNet.tableProjectPotentials(evidence);
+			} catch (NonProjectablePotentialException | WrongCriterionException e1) {
+				throw new IncompatibleEvidenceException("Unexpected inference exception :" + e1.getMessage());
+			}		
+
+			//System.out.println(projectedTablePotentials);
+
+			for (Potential potential : this.probNet.getPotentials()){
+				this.probNet.removePotential(potential);			
+			}
+
+			/*
+			Node node;
+
+			for (ProbNode probNode : this.probNet.getProbNodes()) {
+				node = probNode.getNode();
+				for (Link nodeLinks : node.getLinks()) {
+					probNet.getGraph().removeLink(nodeLinks.getNode1(), nodeLinks.getNode2(), nodeLinks.isDirected());
+				}
+			}
+			 */
+
+			for (TablePotential projectedTablePotential : projectedTablePotentials) {
+				this.probNet.addPotential(projectedTablePotential);
+			}			
+		}
+
+		List<Variable> variablesOfInterest = this.probNet.getVariables();
+		//HashMap<Variable, TablePotential> probs = null;
+		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();;
+		ProbNet prunedNet = null;
+
+		//probs = new HashMap<Variable, TablePotential>();
+
+
 
 		// After checking the prerequisites of the network,
 		// Shachter's algorithms continues, first of all,
@@ -469,7 +501,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		addNoForgettingArcs();
 
 		// and eliminating all barren nodes
-		prunedNet = pruneNetwork(probNet);
+		prunedNet = pruneNetwork(this.probNet);
 
 		// probs = getIndividualProbabilitiesAndUtilitiesAfterFirstPrune(probNet, variablesOfInterest);
 
@@ -483,8 +515,9 @@ public class ArcReversal extends InferenceAlgorithm {
 		// "At that point, it has determined all of the optimal policies and computed the maximal
 		// expected utility."
 
-		individualProbabilities = performInference(prunedNet, variablesOfInterest, evidence); // InferencePurpose.POSTERIOR_PROB
-		System.out.println(individualProbabilities);
+		individualProbabilities = performInference(prunedNet, variablesOfInterest, new EvidenceCase(getPreResolutionEvidence())); // InferencePurpose.POSTERIOR_PROB
+		//System.out.println(individualProbabilities);
+		//System.out.println(this.strategy);
 		return individualProbabilities;
 
 		/*
@@ -500,7 +533,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	@Override
 	public HashMap<Variable, TablePotential> getProbsAndUtilities(List<Variable> variablesOfInterest)
-					throws IncompatibleEvidenceException, UnexpectedInferenceException {
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 		// TODO Auto-generated method stub
 		return null;
 	}
@@ -512,7 +545,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		return null;
 	}
 
-/*	*//**
+	/*	*//**
 	 * To get the number of decisions in the diagram.
 	 * 
 	 * @return the number of decisions.
@@ -753,19 +786,19 @@ public class ArcReversal extends InferenceAlgorithm {
 					IncompatibleEvidenceException {
 
 		//if (inferenceState == InferenceState.PRERESOLUTION) {
-			try {
-				resolveNetworkIfThereAreDecisionsWithoutPolicy();
-			} catch (WrongCriterionException e) {
-				e.printStackTrace();
-			}
-			//setInferenceStateAndInitializeStructures(InferenceState.POSTRESOLUTION);
-			setInferenceStateAndInitializeStructures();
+		try {
+			resolveNetworkIfThereAreDecisionsWithoutPolicy();
+		} catch (WrongCriterionException e) {
+			e.printStackTrace();
+		}
+		//setInferenceStateAndInitializeStructures(InferenceState.POSTRESOLUTION);
+		setInferenceStateAndInitializeStructures();
 		//}
 
 		HashMap<Variable, TablePotential> jointProbability = null;
 
 		jointProbability = performInference(net, queryVariables, evidence); //purpose, 
-		
+
 		return jointProbability;
 	}
 
@@ -812,39 +845,15 @@ public class ArcReversal extends InferenceAlgorithm {
 		HashMap<Variable, TablePotential> auxGlobalUtility = 
 				performInference(reducedProbNet, new ArrayList<Variable>(), new EvidenceCase(getPreResolutionEvidence())); // purpose, 
 		//if (purpose== InferencePurpose.STRATEGY_AND_MEU){
-			//globalUtility = auxGlobalUtility;
+		//globalUtility = auxGlobalUtility;
 		//}
 		//else{
-			//expectedUtility = auxGlobalUtility;
+		//expectedUtility = auxGlobalUtility;
 		//}
 
 		//inferenceState = InferenceState.POSTRESOLUTION;
 	}
 
-
-/*	*//**
-	 * @throws NotEnoughMemoryException
-	 * @throws IncompatibleEvidenceException
-	 *             Resolves the network: Computes the optimized policies and the
-	 *             global utility. The new state is POSTRESOLUTION.
-	 * @throws UnexpectedInferenceException
-	 *//*
-	private void resolveNetwork(InferencePurpose purpose) throws WrongCriterionException,
-	IncompatibleEvidenceException, UnexpectedInferenceException {
-
-		//reducedProbNet = constructAuxiliaryNetwork(probNet,null,null);
-		HashMap<Variable, TablePotential> auxGlobalUtility = 
-				performInference(reducedProbNet, purpose, new ArrayList<Variable>(), new EvidenceCase(getPreResolutionEvidence()));
-		if (purpose== InferencePurpose.STRATEGY_AND_MEU){
-			//globalUtility = auxGlobalUtility;
-		}
-		else{
-			//expectedUtility = auxGlobalUtility;
-		}
-
-		inferenceState = InferenceState.POSTRESOLUTION;
-
-	}*/
 
 	/**
 	 * This method has been designed to be used in both states: PRERESOLUTION
@@ -856,8 +865,6 @@ public class ArcReversal extends InferenceAlgorithm {
 	 * @param network
 	 * @throws WrongCriterionException
 	 */
-
-
 	/*	 
 	   Shachter's algorithm preconditions
 	   check for oriented (one value node) --> DONE (check global prerequisites)
@@ -868,15 +875,26 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		eliminate all barren nades --> DONE (here we are working with the pruned net
 	 */
-	// InferencePurpose purpose,
+
+	// TAKEN FORM TATMAN1990...
+
+	// ATTN. REQUIERES ALL VAUE NODES TO BE NON NEGATIVE... !!!
+
+	// TO REMOVE A DECISION NODE, IT HAS TO HAVE AS ONLY SUCCESOR, ONE VALUE NODE IT CAN BE REMOVED BY MAX.
+
+	// IF IT HAS MORE THAN ONE SUCCESOR AND ALL OF THEM ARE VALUE NODES, THEY CAN BE SUMMED UP... THIS FITS WITH THE
+
+	// ALREADY PROGRAMMED ALGORITHM FOR VE...
+
+
 	private HashMap<Variable, TablePotential> performInference(ProbNet network,
 			List<Variable> queryVariables, EvidenceCase evidence)
 					throws UnexpectedInferenceException,
 					IncompatibleEvidenceException {
-		
+
 		//List<TablePotential> constantPotentials; // ??? VE
 		//List<TablePotential> projectedTablePotentials; // ??? VE
-		
+
 		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();
 
 		ProbNet net = network.copy();
@@ -893,22 +911,31 @@ public class ArcReversal extends InferenceAlgorithm {
 		ProbNode auxProbNode1;
 		ProbNode auxProbNode2;
 
+
+		// Finally, the utility node(s) is/are the one left in the network
 		/*
-		try {
-			projectedTablePotentials = net.tableProjectPotentials(evidence);
-		} catch (NonProjectablePotentialException | WrongCriterionException e1) {
-			throw new IncompatibleEvidenceException("Unexpected inference exception :" + e1.getMessage());
-		}		
-		*/
-		
+		List<TablePotential> temp1 = new ArrayList<TablePotential>();
+		List<ProbNode> temp2 = probNet.getProbNodes(NodeType.UTILITY);		
+		for (ProbNode utilityProbNode : temp2) {
+			try {
+				individualProbabilities.put(utilityProbNode.getVariable(),net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+				temp1.add(net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+			} catch (NonProjectablePotentialException | WrongCriterionException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+
+		TablePotential temp3 = DiscretePotentialOperations.sum(temp1);	
+		System.out.println(temp3);
+		 */
+
 		//constantPotentials = removeConstantPotentials(projectedTablePotentials, purpose); // ??? VE
-		
+
 		//TODO: make another test with more than one value node...
 		// If no super-value nodes, when a decision node has more than one children, this have to be utilty nodes, 
 		// so the expected utility will be a sum of them
 
-		//TODO: make another test with policies already imposed!
-		
 		//TODO: make another test with a network with evidences!
 
 		// The conditional predecessor of the utility nodes of the network are retrieved
@@ -1008,26 +1035,55 @@ public class ArcReversal extends InferenceAlgorithm {
 			// The network has changed, so the conditional predecessor of the utility nodes are updated
 			utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(net);
 		}
-		
+
 		// Finally, the utility node(s) is/are the one left in the network
-		//
-				
-		List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);		
-		for (ProbNode utilityProbNode : utilityProbNodes) {
+		
+		// if more than one utility node... SUM !
+		
+		
+		//List<TablePotential> utilityPotentialsList = new ArrayList<TablePotential>();
+		/*
+		for (ProbNode probNode : net.getProbNodes()) {
+			for (Potential potential : probNode.getPotentials()) {
+				utilityPotentialsList.add((TablePotential)potential);
+			}
+		}
+		
+		TablePotential utilityPotential;
+		
+		if (utilityPotentialsList.size() == 1)
+		{
+			utilityPotential = utilityPotentialsList.get (0);
+		}
+		else
+		{
+			utilityPotential = DiscretePotentialOperations.sum (utilityPotentialsList);
+		}
+		*/
+		
+		List<ProbNode> utilityProbNodes = net.getProbNodes(NodeType.UTILITY);
+		
+		for (ProbNode utilityProbNode : utilityProbNodes ) {
 			try {
-				individualProbabilities.put(utilityProbNode.getVariable(),net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+				//if (utilityProbNode.getPotentials() != null && utilityProbNode.getPotentials().size() > 0) {
+					individualProbabilities.put(utilityProbNode.getVariable(),net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+					//utilityPotentialsList.add(net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+					this.setGlobalUtility(net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+				//}
 			} catch (NonProjectablePotentialException | WrongCriterionException e) {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
 		}
 		
-		// this.globalUtility = sum of utilities... ; no?
+		//TablePotential sumUtilityPotentials = DiscretePotentialOperations.sum(utilityPotentialsList);	
+
+		//this.setGlobalUtility(sumUtilityPotentials); //= sum of utilities... ; no?
 		
+		
+		//this.setGlobalUtility(utilityPotentialsList.get(0));
 		//System.out.println(net);
 
-		// At this point, what remains of the network are the utility nodes.
-		
 		return individualProbabilities;
 
 	}
@@ -1043,6 +1099,19 @@ public class ArcReversal extends InferenceAlgorithm {
 		return utilityProbNodesCP;
 	}
 
+	/*
+	private List<TablePotential> getUtilityTablePotentials(List<ProbNode> utilityProbNodes) {
+		List<TablePotential> utilityPotentialsList = new ArrayList<TablePotential>();
+
+		for (ProbNode utilityProbNode : utilityProbNodes) {
+			for (Potential potential : utilityProbNode.getPotentials()) {
+				utilityPotentialsList.add((TablePotential) potential);
+			}
+		}
+
+		return utilityPotentialsList;
+	}
+	 */
 	private List<Node> getUtilityProbNodeConditionalPredecessors (ProbNet probNet, ProbNode utilityProbNode) {
 		//List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);
 		List<Node> utilityProbNodeCP = new ArrayList<Node>();
@@ -1052,7 +1121,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		return utilityProbNodeCP;
 	}
 
-/*	*//**
+	/*	*//**
 	 * 
 	 * @precondition The node is a chance node
 	 * @param probNet
@@ -1146,6 +1215,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		ProbNode auxUtilityNode = null;
 
 		boolean nodeFound = false;
+		boolean removable = false;
 
 		List<Node> informationalPredecessorAndDecisionNode = new ArrayList<Node>(); 
 
@@ -1153,6 +1223,15 @@ public class ArcReversal extends InferenceAlgorithm {
 		Iterator<ProbNode> utilityProbNodesIterator = utilityProbNodes.iterator();
 
 		//TODO: check what happens with multiple utility nodes. Isolation between them?
+		// Taken from Tatman1990
+		// Although it requires all the value nodes to be non negative...
+		// See theorems 4 and 5
+		// If a value node is the only succesor, max.
+
+		// Check Lemma 3 !!!
+
+		// if more than one, sum and max (after checking other constraints -> review)
+
 		//TODO: check proper subset. It cannot be same size, can it?
 
 		// The utility nodes are iterated, if the kind of node that is being looked for is not found
@@ -1179,8 +1258,27 @@ public class ArcReversal extends InferenceAlgorithm {
 						informationalPredecessorAndDecisionNode.add(auxNode);
 						if (informationalPredecessorAndDecisionNode.containsAll(utilityProbNodeConditionalPredecessors) && 
 								utilityProbNodeConditionalPredecessors.size() <= informationalPredecessorAndDecisionNode.size()) {
-							nodeFound = true;
-							node = auxNode;
+							removable = false;
+							// if the network has only one value node, the node is potentially removable
+							if (this.probNetHasOnlyOneValueNode) {
+								removable = true;
+							}
+							// if this is not the case, then there have to be checked other constraints
+							else {
+								// the decision has only one successor
+								if (auxNode.getChildren().size() == 1) {
+									removable = true;
+								}
+								// if it has more than one, if all of them are value nodes... FINISH THIS ELSE BRANCH
+								else {
+									removable = allProbNodesSameType(probNet, auxNode.getChildren(), NodeType.UTILITY);
+								}
+							}
+							// if the node is removable...
+							if (removable) {
+								nodeFound = true;
+								node = auxNode;
+							}
 						}
 					}
 				} catch (ProbNodeNotFoundException e) {
@@ -1190,9 +1288,23 @@ public class ArcReversal extends InferenceAlgorithm {
 			}
 		}
 
+
 		return node;
 	}
 
+	private boolean allProbNodesSameType (ProbNet probNet, List<Node> nodes, NodeType type) {
+		boolean allSameType = true;
+		Iterator<Node> nodesIterator = nodes.iterator();
+		while (allSameType && nodesIterator.hasNext()) {
+			try {
+				allSameType = probNet.getProbNode(nodesIterator.next()).getNodeType() == type;
+			} catch (ProbNodeNotFoundException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+		}
+		return allSameType;
+	}
 
 	/**
 	 * 
@@ -1242,21 +1354,9 @@ public class ArcReversal extends InferenceAlgorithm {
 		return node;
 	}
 
-	// The method has to be changed.
-	// For now, it just reverse the arcs and share the parent nodes between the nodes
-	// Maybe it would be better to create an "edit",
-	// modifying InvertLinkEdit and adapting it to include
-	// all the necessary actions required by arc reversal
-	private TablePotential reverseArc(ProbNet probNet,Node i,Node j) {
-/*
-		InferencePurpose purpose, 
-		boolean isLastVariable,
-		ProbNet probNet,
-		List<TablePotential> constantPotentials)
-		throws IncompatibleEvidenceException {
-	*/	
 
-		
+	private TablePotential reverseArc(ProbNet probNet,Node i,Node j) {
+
 		TablePotential posteriorUtil = null;
 
 		CReverseArcAREdit edit = null;
@@ -1264,87 +1364,32 @@ public class ArcReversal extends InferenceAlgorithm {
 		try {
 			edit = new CReverseArcAREdit(probNet, probNet.getProbNode(i).getVariable(), probNet.getProbNode(j).getVariable());
 		} catch (ProbNodeNotFoundException e1) {
-		// TODO Auto-generated catch block
-		e1.printStackTrace();
-	}
-/*
-	try {
-		pNESupport.announceEdit (edit);
-	} catch (ConstraintViolationException | CanNotDoEditException
-			| NonProjectablePotentialException | WrongCriterionException e1) {
-		// TODO Auto-generated catch block
-		e1.printStackTrace();
-	}
-	*/
-	try {
-		probNet.getPNESupport().doEdit(edit);
-	} catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
-		e.printStackTrace();
-	}
-	/*
-	if (nodeType == NodeType.DECISION) {
-		TablePotential policy = edit.getPolicy();
-		if (policy != null) {
-			strategy.put(variableToDelete, policy);
+			// TODO Auto-generated catch block
+			e1.printStackTrace();
 		}
+
+		try {
+			probNet.getPNESupport().doEdit(edit);
+		} catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
+			e.printStackTrace();
+		}
+
+		return posteriorUtil;
+
 	}
 
-	if (purpose!=InferencePurpose.EXPECTED_UTIL){
-	storeGlobalUtilityIfNecessary(isLastVariable, edit);
-	posteriorUtil = getPosteriorUtilityIfNecessary(isLastVariable, edit, purpose);
-	}
-	*/
-	return posteriorUtil;
-	
-}
-	
-/*	*//**
-	 * Removes constant potentials (only have one value in attribute values)
-	 * 
-	 * @param projectedTablePotentials
-	 * @param purpose
-	 * @return A list of constant potentials removed from
-	 *         projectedTablePotentials
-	 * @throws IncompatibleEvidenceException
-	 *//*
-	 // InferencePurpose purpose)
-    private List<TablePotential> removeConstantPotentials (Collection<TablePotential> projectedTablePotentials)
-        throws IncompatibleEvidenceException
-    {
-        boolean addToConstantPotentials;
-        boolean includeInMDN;
-        List<TablePotential> constantPotentials = new ArrayList<TablePotential> ();
-        List<TablePotential> toRemove = new ArrayList<TablePotential> ();
-        for (TablePotential potential : projectedTablePotentials)
-        {
-            addToConstantPotentials = checkIfAddToConstantPotentials (potential);
-            includeInMDN = checkIfIncludeInMarkovDecisionNetwork (potential);
-            if (addToConstantPotentials)
-            {
-                constantPotentials.add (potential);
-            }
-            if (!includeInMDN)
-            {
-                toRemove.add (potential);
-            }
-        }
-        for (TablePotential potential : toRemove)
-        {
-            projectedTablePotentials.remove (potential);
-        }
-        return constantPotentials;
-    }	*/
-	
+
 	//			ProbNet markovNetworkInference
-    // InferencePurpose purpose,
+	// InferencePurpose purpose,
 	private TablePotential eliminateVariable(Variable variableToDelete,
 			boolean isLastVariable,
 			ProbNet probNet,
 			List<TablePotential> constantPotentials)
-			throws IncompatibleEvidenceException {
+					throws IncompatibleEvidenceException {
 
 		NodeType nodeType;
 		CRemoveNodeAREdit edit = null;
+		String policy;
 
 		nodeType = probNet.getProbNode(variableToDelete).getNodeType();
 
@@ -1361,18 +1406,25 @@ public class ArcReversal extends InferenceAlgorithm {
 			break;
 		}
 
-		// pNESupport.announceEdit (edit);
-		
+		// ???
+		//pNESupport.announceEdit (edit);
+
 		try {
 			probNet.getPNESupport().doEdit(edit);
 		} catch (DoEditException | NonProjectablePotentialException | WrongCriterionException e) {
 			e.printStackTrace();
 		}
-		
+
 		if (nodeType == NodeType.DECISION) {
 			//TablePotential policy = edit.getPolicy();
 			//if (policy != null) {
-				strategy.put(variableToDelete, edit.getPolicy());
+			policy = edit.getPolicy();
+			if (policy == null) {
+				EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
+				//policy = variableToDelete.getName() + "=" + variableToDelete.getStateName(evidence.getState(variableToDelete));
+				policy = variableToDelete.getStateName(evidence.getState(variableToDelete));
+			}
+			this.strategy.put(variableToDelete, policy);
 			//}
 		}
 		TablePotential posteriorUtilOrPotential = null;
@@ -1380,15 +1432,15 @@ public class ArcReversal extends InferenceAlgorithm {
 		//storeGlobalUtilityIfNecessary(isLastVariable, edit);
 		//posteriorUtilOrPotential = getPosteriorUtilityIfNecessary(isLastVariable, edit); // , purpose
 		//}
-		
+
 		posteriorUtilOrPotential = edit.getNormalizedProbabilityPotential();
-		
+
 		return posteriorUtilOrPotential;
 
 	}
-	
+
 	//, InferencePurpose purpose
-/*	private TablePotential getPosteriorUtilityIfNecessary(boolean isLastVariable,
+	/*	private TablePotential getPosteriorUtilityIfNecessary(boolean isLastVariable,
 			CRemoveNodeAREdit edit) {
 		TablePotential posteriorUtility = null;
 		if (isLastVariable && purpose == InferencePurpose.POSTERIOR_UTIL) {
@@ -1396,16 +1448,16 @@ public class ArcReversal extends InferenceAlgorithm {
 		}
 		return posteriorUtility;
 	}*/
-	
-/*	private void storeGlobalUtilityIfNecessary(boolean isLastVariable, CRemoveNodeAREdit edit) {
+
+	/*	private void storeGlobalUtilityIfNecessary(boolean isLastVariable, CRemoveNodeAREdit edit) {
 		if (isLastVariable) {
 			setGlobalUtility(edit.getGlobalUtility());
 		}
 	}*/
-	
+
 	public static void checkEvaluability(ProbNet probNet) throws NotEvaluableNetworkException {
 		boolean isApplicable;
-		
+
 		List<NetworkType> networkTypes = initializeNetworkTypesApplicable();
 
 		isApplicable = false;
@@ -1414,7 +1466,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		// probNet
 		for (int i = 0; (i < networkTypes.size()) && !isApplicable; i++) {
 			NetworkType auxType = networkTypes.get(i);
-			
+
 			isApplicable = (auxType == networkType);
 		}
 
@@ -1424,16 +1476,16 @@ public class ArcReversal extends InferenceAlgorithm {
 		// Check that the probNet satisfies the specific constraints of the
 		// algorithm
 		if (isApplicable) {
-		    List<PNConstraint> additionalConstraints = initializeAdditionalConstraints();
+			List<PNConstraint> additionalConstraints = initializeAdditionalConstraints();
 			for (int i = 0; (i < additionalConstraints.size()) && isApplicable; i++) {
 				PNConstraint pnConstraint = additionalConstraints.get(i);
 				if (!pnConstraint.checkProbNet(probNet)){
 					throw new NotEvaluableNetworkException("Constraint "+pnConstraint.toString()+" is not satisfied by the network.");
 				}
-				
+
 			}
 		}
-		
+
 	}
 
 }

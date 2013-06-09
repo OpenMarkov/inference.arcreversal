@@ -1,6 +1,7 @@
 package org.openmarkov.inference.arcReversal.action;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.apache.log4j.Logger;
@@ -23,6 +24,8 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.PotentialRole;
+import org.openmarkov.core.model.network.potential.SumPotential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 //import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
@@ -60,23 +63,24 @@ implements UsesVariable {
 	/**
 	 * Policy generated after eliminating a decision variable
 	 */
-	protected TablePotential policy;
+	protected String policy;
 
-	public TablePotential getPolicy() {
+	public String getPolicy() {
 		return policy;
 	}
 
-	public void setPolicy(TablePotential policy) {
+	public void setPolicy(String policy) {
 		this.policy = policy;
 	}
 
-	boolean isLastVariable;
-
+	private boolean isLastVariable;
+	private boolean deleteUtilityVariables;
+	
 	protected Logger logger;
 
 	private TablePotential globalUtility;
 
-	private TablePotential posteriorUtility;
+	private List<TablePotential> posteriorUtility = new ArrayList<TablePotential>();
 
 	/**
 	 * List of constant potentials used in the inference.
@@ -85,15 +89,15 @@ implements UsesVariable {
 	 * Utility constant potential are stored in this list to simplify the management of this kind of potentials
 	 * instead of storing them in the MarkovDecisionNetwork.
 	 */
-	private List<TablePotential> constantPotentials;
+	private List<TablePotential> constantPotentials = new ArrayList<TablePotential>();
 
 
-	public TablePotential getPosteriorUtility() {
+	public List<TablePotential> getPosteriorUtility() {
 		return posteriorUtility;
 	}
 
 	public void setPosteriorUtility(TablePotential posteriorUtility) {
-		this.posteriorUtility = posteriorUtility;
+		this.posteriorUtility.add(posteriorUtility);
 	}
 
 	public TablePotential getProbabilityPotential() {
@@ -126,20 +130,23 @@ implements UsesVariable {
 	 */
 	private class PotentialsAfterElimination {
 		TablePotential probabilityPotential;
-		TablePotential utilityPotential;
+		List<TablePotential> utilityPotential = new ArrayList<TablePotential>();
 		TablePotential normalizedProbabilityPotential;
 
 		public TablePotential getProbabilityPotential() {
 			return this.probabilityPotential;
 		}
+		
 		public void setProbabilityPotential(TablePotential newMarginalizedProbPotential) {
 			this.probabilityPotential = newMarginalizedProbPotential;
 		}
-		public TablePotential getUtilityPotential() {
+		
+		public List<TablePotential> getUtilityPotential() {
 			return utilityPotential;
 		}
+		
 		public void setUtilityPotential(TablePotential utilityPotential) {
-			this.utilityPotential = utilityPotential;
+			this.utilityPotential.add(utilityPotential);
 		}
 
 		public void setNormalizedProbabilityPotential(TablePotential normalizedProbabilityPotential) {
@@ -164,40 +171,6 @@ implements UsesVariable {
 		}
 		 */
 
-
-
-		/*		*//**
-		 * Removes constant potentials (only have one value in attribute values)
-		 * 
-		 * @throws IncompatibleEvidenceException
-		 *//*
-		public void removeConstantPotentials()
-				throws IncompatibleEvidenceException {
-			boolean addToConstantPotentials;
-			boolean includeInMDN;
-			ArrayList<TablePotential> toRemove;
-
-			// Probability potential
-			includeInMDN = ArcReversal
-					.checkIfIncludeInMarkovDecisionNetwork(probabilityPotential);
-			if (!includeInMDN) {
-				probabilityPotential = null;
-			}
-
-			// Utility potential
-			addToConstantPotentials = ArcReversal
-					.checkIfAddToConstantPotentials(utilityPotential);
-			includeInMDN = ArcReversal
-					.checkIfIncludeInMarkovDecisionNetwork(utilityPotential);
-			if (addToConstantPotentials) {
-				constantPotentials.add(utilityPotential);
-			}
-			if (!includeInMDN) {
-				utilityPotential = null;
-			}
-
-		}*/
-
 	}
 
 	//InferencePurpose purpose,
@@ -208,6 +181,7 @@ implements UsesVariable {
 		this.nodeType = probNet.getProbNode(variable).getNodeType();
 		this.logger= Logger.getLogger(class1);
 		this.isLastVariable = isLastVariable;
+		this.deleteUtilityVariables = false;
 		//this.inferenceState = inferenceState;
 		//inferencePurpose = purpose;
 		this.constantPotentials = constantPotentials;
@@ -224,13 +198,14 @@ implements UsesVariable {
 		return variable;
 	}
 
+	@SuppressWarnings("unchecked")
 	public void generateEdits() {
 
 		ArrayList<TablePotential> potentialsContainingVariable;
 
 		this.newPotentials = new PotentialsAfterElimination();
 
-		ProbNode probNode = this.probNet.getProbNode(variable);
+		ProbNode probNode = this.probNet.getProbNode(this.variable);
 
 		Node node = probNode.getNode();
 
@@ -242,10 +217,18 @@ implements UsesVariable {
 		List<? extends Potential> probPotentialsVariable = this.probNet.getProbPotentials(this.variable);
 		List<? extends Potential> utilityPotentialsVariable = this.probNet.getUtilityPotentials(this.variable);
 
-		
+
 		// ... multiply and eliminate the variable
 		// inferencePurpose,
-		this.newPotentials = multiplyAndEliminatePotentials((List<TablePotential>)probPotentialsVariable,(List<TablePotential>)utilityPotentialsVariable);
+		
+		// when more than one utility potential... Modify... 
+		
+		// newPotentials maybe has to cover more than one utility potential... ??? If so, this has to be changed here and 
+		// in...
+		// if (addNewPotentials){
+		
+		this.newPotentials = multiplyAndEliminatePotentials((List<TablePotential>)probPotentialsVariable,
+				(List<TablePotential>)utilityPotentialsVariable);
 
 		potentialsContainingVariable = new ArrayList<TablePotential> ((List<TablePotential>)probPotentialsVariable);
 		for (Potential auxPot:utilityPotentialsVariable){
@@ -254,15 +237,25 @@ implements UsesVariable {
 
 
 		for (Potential potential : potentialsContainingVariable) {
-			edits.add(new RemovePotentialEdit(probNet, potential));
+			this.edits.add(new RemovePotentialEdit(probNet, potential));
 		}
 
 
+		// if last decision, more than one utility node...
+		if (this.deleteUtilityVariables){
+			for (Potential potentials : utilityPotentialsVariable)  {
+				//for (Variable variable : ) {
+					addEdit(new RemoveNodeEdit(this.probNet, potentials.getUtilityVariable()));
+				//	addEdit(new RemoveUtilityNode());
+				//}
+			}
+		}
+
 		// add a link between the siblings of the removed node
-		for (Node node1 : siblings) {
-			for (Node node2 : siblings) {
+		for (Node node1 : this.siblings) {
+			for (Node node2 : this.siblings) {
 				if ((node1 != node2) && (!node1.isSibling(node2))) {
-					addEdit(new AddLinkEdit(probNet, 
+					addEdit(new AddLinkEdit(this.probNet, 
 							((ProbNode)node1.getObject()).getVariable(), 
 							((ProbNode)node2.getObject()).getVariable(), false, false));
 				}
@@ -270,25 +263,25 @@ implements UsesVariable {
 		}
 
 		// remove links between probNode and its parents, children and siblings
-		for (Node parent : parents) {
-			addEdit(new RemoveLinkEdit(probNet, 
+		for (Node parent : this.parents) {
+			addEdit(new RemoveLinkEdit(this.probNet, 
 					((ProbNode)parent.getObject()).getVariable(), 
 					probNode.getVariable(), true, false));
 		}
 
-		for (Node child : children) {
+		for (Node child : this.children) {
 			Variable variable = ((ProbNode)child.getObject()).getVariable();
-			addEdit(new RemoveLinkEdit(probNet,	probNode.getVariable(), variable, true, false));
+			addEdit(new RemoveLinkEdit(this.probNet,	probNode.getVariable(), variable, true, false));
 		}
 
-		for (Node sibling : siblings) {
-			addEdit(new RemoveLinkEdit(probNet, 
+		for (Node sibling : this.siblings) {
+			addEdit(new RemoveLinkEdit(this.probNet, 
 					((ProbNode)sibling.getObject()).getVariable(), 
 					probNode.getVariable(), false, false));
 		}
 
 		// add edit to remove the variable
-		addEdit(new RemoveNodeEdit(probNet, variable));
+		addEdit(new RemoveNodeEdit(this.probNet, this.variable));
 
 
 		//TODO Study if Compound edits have to catch the IncompatibleEvidenceException
@@ -317,7 +310,7 @@ implements UsesVariable {
 		//		addNewPotentials = true;
 		//	}
 		//	else{
-		posteriorUtility = newPotentials.utilityPotential;
+		this.posteriorUtility = this.newPotentials.utilityPotential;
 		//	}
 		//}
 
@@ -330,7 +323,13 @@ implements UsesVariable {
 			//for (Potential newPotential:newPotentials.getListOfProbAndUtilityPotentials()){
 			//	edits.add(new AddPotentialEdit(probNet, newPotential));
 			//}
-			edits.add(new AddPotentialEdit(probNet, newPotentials.getUtilityPotential()));
+			
+			// When a decision node with an already imposed policy is being removed, the utility potential is null
+			if (this.newPotentials.getUtilityPotential() != null) {
+				for (Potential potential : this.newPotentials.getUtilityPotential()) {
+					this.edits.add(new AddPotentialEdit(this.probNet, potential));
+				}
+			}
 		}
 	}
 
@@ -352,13 +351,51 @@ implements UsesVariable {
 		TablePotential newMarginalizedProbPotential;
 		TablePotential joinProb;
 
-		if (this.nodeType == NodeType.DECISION) {
-			this.policy = getArcReversalPolicy(utilityPotentialsVariable);
-		}
+
 		newPotentials = new PotentialsAfterElimination();
 
 		//computes the sum of the utility potentials
+		// OK. This was originally taken from VE
+		// but it doesn't fit here as it was...
+		// In case of more than one U, all of them have to be summed up... Otherwise, 
+		// the decision wont't be optimal...
+		// @ 08/06/2013 Now it fits, only will be able to have successors that are utility nodes...
 		TablePotential utilityPotential = calculateUtilityPotential(utilityPotentialsVariable);
+		
+		/*
+		List<Potential> potentialsVariable = new ArrayList<Potential>();
+		
+        for (ProbNode node : this.probNet.getProbNodes(NodeType.UTILITY)) {
+            List<Potential> potentialsNode = node.getPotentials();
+            for (Potential potential : potentialsNode) {
+                //List<Variable> variables = potential.getVariables();
+                if (potential.isUtility()) {
+                    potentialsVariable.add(potential);
+                }
+            }
+        }
+        
+        
+        List<? extends Potential> utilityPotentialsVariableAux = potentialsVariable;
+       
+		Variable variableU = new Variable("U");
+		//SumPotential potentialU = createSumPotential(variableU,variableU1,variableU2);
+
+		ArrayList<Variable> arrayList = new ArrayList<Variable>();
+		
+		for (ProbNode probNode : this.probNet.getProbNodes(NodeType.UTILITY)) {
+			arrayList.add(probNode.getVariable());
+		}
+		
+		
+		TablePotential utilityPotentialAux = calculateUtilityPotential((List<TablePotential>)utilityPotentialsVariableAux);
+		
+		utilityPotentialAux.setUtilityVariable(variableU);
+		*/
+	
+		if (this.nodeType == NodeType.DECISION) {
+			this.policy = getArcReversalPolicy(utilityPotential, this.variable);
+		}
 
 		utilitiesDependOnVariable = utilityPotential!=null;
 		newMarginalizedProbPotential = null;
@@ -386,9 +423,16 @@ implements UsesVariable {
 		}
 
 		if (utilitiesDependOnVariable){
-
+			// Should it happened to be more than one utility nodes, this
+			// are not gathered, they remain on the network, and the new potentials will handle each one 
+			// of them independently
 			TablePotential newUtilityPotential;
 			ArrayList<TablePotential> potentialsToMarginalize = new ArrayList<TablePotential>();
+			/*
+			for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {
+				potentialsToMarginalize.add(utilityPotentialVariable);
+			}
+			*/
 			potentialsToMarginalize.add(utilityPotential);
 			if (!isNullNewMarginalizedProbPotential){
 				//Normalize the potential for the computation with utility potential
@@ -399,12 +443,35 @@ implements UsesVariable {
 						potentialsToMarginalize.add(normalizedProbPotential);
 						newPotentials.setNormalizedProbabilityPotential(normalizedProbPotential);
 			}
-			newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
-			newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
-			newPotentials.setUtilityPotential(newUtilityPotential);
-		
+			
+			// All the potentials are utility potentials... Last variable will be deleted...
+			// We have to take the sum of the potentials that is in "utilityPotential" variable
+			
+			// PENSAMIENTO... Siempre hay que aunar las utilidades cuando hay más de una? Debería ser sólo al final, ¿no?
+			// cuando ya no queden más... el resto debería seguir su curso. Si no, es un lío tremendo...
+			// hacer una prueba con tres nodos de utilidad, dos hijos de un mismo nodo...
+			
+			if ((potentialsToMarginalize.size() > 1) &&
+			   (isNullNewMarginalizedProbPotential)) {
+				for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {
+					utilityPotential.setUtilityVariable(new Variable("U"));
+					newUtilityPotential = marginalizePotentials(Arrays.asList(utilityPotential));
+					newUtilityPotential.setUtilityVariable(utilityPotentialVariable.getUtilityVariable());
+					newPotentials.setUtilityPotential(newUtilityPotential);
+				}	
+			}
+			// else... more thbcan one utility nodes and one decision node... and one new "super node" EXPLAIN !!!
+			else {
+				newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
+				if (utilityPotential.getUtilityVariable() == null) {
+					utilityPotential.setUtilityVariable(new Variable("U"));
+					this.deleteUtilityVariables = true;
+				}
+				newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
+				newPotentials.setUtilityPotential(newUtilityPotential);
+			}
 		}		
-		
+
 		return newPotentials;
 
 	}
@@ -433,82 +500,6 @@ implements UsesVariable {
 
 	}
 
-
-
-	/*	private void addEditsUtilityPotentials() {
-		try {
-			// computes the new probability potentials
-			TablePotential joinProb = 
-				DiscretePotentialOperations.multiply(probPotentialsVariable);
-
-				boolean isNullNewMarginalizedProbPotential = (joinProb == null);
-
-				normalizedProbPotential = new TablePotential(new ArrayList<Variable>(),PotentialRole.CONDITIONAL_PROBABILITY);
-
-				if (!isNullNewMarginalizedProbPotential){
-					TablePotential newMarginalizedProbPotential = marginalizePotentials(variable,joinProb);
-					//Add the new probability potential
-					if (newMarginalizedProbPotential.getVariables().size()>0){
-						if (!isLastVariable){
-							edits.add(new AddPotentialEdit(probNet, newMarginalizedProbPotential));
-						}
-						//Normalize the potential for the computation with utility potentials
-						normalizedProbPotential =
-								(TablePotential) DiscretePotentialOperations
-								.divide(joinProb, newMarginalizedProbPotential);
-					}
-					else{
-						normalizedProbPotential = joinProb;
-					}
-				}
-
-
-				//Add the new utility potential
-				if (utilityPotential!=null){
-					TablePotential newUtilityPotential;
-
-					if (!isNullNewMarginalizedProbPotential){					
-						//Multiply and marginalize
-						newUtilityPotential = marginalizePotentials(variable,normalizedProbPotential,utilityPotential);
-					}
-					else{
-						newUtilityPotential = marginalizePotentials(variable,utilityPotential);
-					}
-
-					newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
-
-					if (!isLastVariable){
-						//Add the new utility potential
-						edits.add(new AddPotentialEdit(probNet,newUtilityPotential));
-					}
-					else{
-						varElimination.setGlobalUtility(newUtilityPotential);
-					}
-
-					//Update attribute utilityTables when a decision is removed
-					updateUtilityTablesIfNecessary(normalizedProbPotential,utilityPotentials,!isNullNewMarginalizedProbPotential);
-
-
-				}
-
-		} catch (NotEnoughMemoryException e) {
-			logger.fatal(e);
-		}
-	}*/
-
-
-	/*	private TablePotential marginalizePotentials(
-			Variable variableToDelete2, Potential... potentials) throws NotEnoughMemoryException{
-
-		ArrayList<Potential> arrayListPotentials;
-		arrayListPotentials = new ArrayList<Potential>();
-		for (Potential auxPot:potentials){
-			arrayListPotentials.add(auxPot);
-		}
-		return auxMarginalizePotentials(variableToDelete2,arrayListPotentials);
-
-	}*/
-
 	protected abstract TablePotential auxMarginalizePotentials(List<TablePotential> potentialList);
 
 	/**
@@ -519,6 +510,7 @@ implements UsesVariable {
 	 */
 	protected TablePotential calculateUtilityPotential (List<TablePotential> utilityPotentials)
 	{
+		
 		TablePotential utilityPotential = null;
 		int numUtilityPotentials = utilityPotentials.size ();
 		if (numUtilityPotentials > 0)
@@ -532,75 +524,56 @@ implements UsesVariable {
 				utilityPotential = DiscretePotentialOperations.sum (utilityPotentials);
 			}
 		}
-		return utilityPotential;
+		return utilityPotential;	
+		
 	}
 
-	
+
 	/**
-	 * @param utilityPotential
-	 * @param variable
-	 * @return A new potential equivalent to the input potential, where the 'decision' appears in the first position
+	 * @param utilityPotential. The utility potentials already summed up
+	 * @param variable (decision that is being eliminated)
+	 * @return A string with the decision and the value that maximizes the decision that is being removed in the ProbNet
 	 */
-	private TablePotential getArcReversalPolicy(List<TablePotential> utilityPotentialsVariable) {
-		TablePotential newPotential;
-		
-		List<Variable> variables = utilityPotentialsVariable.get(0).getVariables();
+	private String getArcReversalPolicy(TablePotential utilityPotential, Variable variable) {
+
+		List<Variable> variables;
 		int[] configuration = null;
-		double[] values = utilityPotentialsVariable.get(0).getValues();
-		double maxValue = values[0];
-		int maxValuePos = 0;
-	
-		for (int iValues = 1; iValues<values.length ; iValues++) {
-			if (values[iValues] > maxValue) {
-				maxValue = values[iValues];
-				maxValuePos = iValues;
+		double[] values;
+		double maxValue;
+		int maxValuePos;
+		int variablePos; // Position of the variable in the potential
+		String policy = null;
+
+
+		// If the potential of the utility is null is because this decision variable
+		// has already an imposed policy
+		// Or it can be the last variable, so the utility will not be null
+		if (utilityPotential != null && utilityPotential.getVariables().contains(variable)) {
+			variables = utilityPotential.getVariables();
+			variablePos = variables.indexOf(variable);
+
+			values = utilityPotential.getValues();
+
+			maxValue = values[0];
+			maxValuePos = 0;
+
+			// Finding the position of the maximum utility
+			for (int iValues = 1; iValues<values.length ; iValues++) {
+				if (values[iValues] > maxValue) {
+					maxValue = values[iValues];
+					maxValuePos = iValues;
+				}
 			}
+
+			configuration = utilityPotential.getConfiguration(maxValuePos);
+
+			//policy = variable.getName() + "=" + variable.getStateName(configuration[variablePos]);
+			policy = variable.getStateName(configuration[variablePos]);
 		}
-		
-		configuration = utilityPotentialsVariable.get(0).getConfiguration(maxValuePos);
-		
-		System.out.println(configuration[0] + " (" + utilityPotentialsVariable.get(0).getVariable(0).getStateName(configuration[0]) + ") " + " ");
-		System.out.println(configuration[1] + " (" + utilityPotentialsVariable.get(0).getVariable(1).getStateName(configuration[1]) + ") " + " ");
-		System.out.println(configuration[2] + " (" + utilityPotentialsVariable.get(0).getVariable(2).getStateName(configuration[2]) + ") " + " ");
-		
-		int[] conf;
-		for (int j=0 ; j< values.length ; j++) {
-			conf = utilityPotentialsVariable.get(0).getConfiguration(j);			
-			for (int k = 0; k < utilityPotentialsVariable.get(0).getConfiguration(j).length ; k++) {
-				System.out.print(conf[k] + "(" + utilityPotentialsVariable.get(0).getVariable(conf[k]).getStateName(conf[k]) + ")" + " ");
-			}
-			System.out.println("");
-			System.out.println(values[j]);
-			System.out.println("");
-			System.out.println("");
-		}
-		Variable firstVariable = variables.get(0); 
-		
-		//utilityPotentialsVariable.get(0).get
-		
-		if (firstVariable!=this.variable){
-			int posDecision = variables.indexOf(this.variable);
-			List<Variable> newVariables =  new ArrayList<>(variables);
-			newVariables.set(0, this.variable);
-			newVariables.set(posDecision, firstVariable);
-			newPotential = new TablePotential(newVariables,utilityPotentialsVariable.get(0).getPotentialRole());
-			
-			int size = newPotential.getTableSize();
-			for (int i=0;i<size;i++){
-				newPotential.values[i] = utilityPotentialsVariable.get(0).getValue(newVariables,newPotential.getConfiguration(i));
-			}
-		}
-		else{
-			newPotential = utilityPotentialsVariable.get(0);
-		}
-		
-		
-		
-		
-		return newPotential;
-		
-		
-		
+
+		return policy;
+
+
 	}
 
 }
