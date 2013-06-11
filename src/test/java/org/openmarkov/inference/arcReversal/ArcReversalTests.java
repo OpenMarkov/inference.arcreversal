@@ -16,6 +16,7 @@ import java.io.IOException;
 //import java.util.HashMap;
 
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
@@ -36,6 +37,11 @@ import org.openmarkov.core.model.network.ProbNet;
 
 public class ArcReversalTests extends InferenceAlgorithmTests {
 
+	@BeforeClass 
+	public static void setUpBeforeClass() {
+		System.out.print("hola");
+	}
+	
 	// Initialization
 	@Before
 	public void setUp() throws Exception {

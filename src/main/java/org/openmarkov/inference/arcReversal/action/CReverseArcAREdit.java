@@ -12,7 +12,6 @@ package org.openmarkov.inference.arcReversal.action;
 import java.util.ArrayList;
 //import java.util.Collection;
 import java.util.List;
-
 import org.openmarkov.core.action.BaseLinkEdit;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
