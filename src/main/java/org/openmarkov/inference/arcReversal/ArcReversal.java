@@ -379,27 +379,10 @@ public class ArcReversal extends InferenceAlgorithm {
 		return evidence;
 	}
 
-	/**
-	 * @param state
-	 *            Sets the inference state and initialize the structures if the
-	 *            state is 'PRERESOLUTION'
-	 */
-	// vble: InferenceState state
+
 	private void setInferenceStateAndInitializeStructures() {
-
-		/*		inferenceState = state;
-		switch (state) {
-		case PRERESOLUTION:
-			strategy = new HashMap<Variable, Potential>();
-			globalUtility = null;
-			break;
-		default:
-			break;
-		}*/
-
-		strategy = new HashMap<Variable, String>();
-		globalUtility = null;
-
+		this.strategy = new HashMap<Variable, String>();
+		this.globalUtility = null;
 	}
 
 	@Override

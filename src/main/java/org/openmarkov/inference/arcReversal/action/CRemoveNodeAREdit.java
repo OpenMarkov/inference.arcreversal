@@ -444,13 +444,21 @@ implements UsesVariable {
 						newPotentials.setNormalizedProbabilityPotential(normalizedProbPotential);
 			}
 			
-			// All the potentials are utility potentials... Last variable will be deleted...
-			// We have to take the sum of the potentials that is in "utilityPotential" variable
 			
 			// PENSAMIENTO... Siempre hay que aunar las utilidades cuando hay más de una? Debería ser sólo al final, ¿no?
 			// cuando ya no queden más... el resto debería seguir su curso. Si no, es un lío tremendo...
-			// hacer una prueba con tres nodos de utilidad, dos hijos de un mismo nodo...
+			// hacer una prueba con tres nodos de utilidad, dos hijos de un mismo nodo... 
 			
+			// MIRAR A CONTINUACIÓN, ES LO QUE VALE AUNQUE HAY QUE ELABORAR UN POCO MÁS!!!
+			
+			// Cuando es la eliminación de un nodo que tiene más de un hijo nodo de utilidad, se marginalizan los
+			// potenciales y OK. Por tanto, los nodos de utilidad se suman
+			
+			// Cuando es el último, es un caso especial, y es cuando entra en la primera rama para sumar los potenciales...
+
+			// All the potentials are utility potentials... Last variable will be deleted...
+			// We have to take the sum of the potentials that is in "utilityPotential" variable
+
 			if ((potentialsToMarginalize.size() > 1) &&
 			   (isNullNewMarginalizedProbPotential)) {
 				for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {

@@ -8,9 +8,12 @@ package org.openmarkov.inference.arcReversal;
 
 /** @author artasom */
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.util.List;
 //import java.io.InputStream;
 //import java.util.ArrayList;
 //import java.util.HashMap;
@@ -20,10 +23,12 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
+import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
+import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.InferenceAlgorithmTests;
 import org.openmarkov.core.model.network.EvidenceCase;
@@ -34,6 +39,9 @@ import org.openmarkov.core.model.network.ProbNet;
 //import org.openmarkov.core.model.network.potential.PotentialRole;
 //import org.openmarkov.core.model.network.potential.TablePotential;
 //import org.openmarkov.core.model.network.potential.UniformPotential;
+import org.openmarkov.core.model.network.Variable;
+import org.openmarkov.core.model.network.potential.Potential;
+import org.openmarkov.core.model.network.potential.TablePotential;
 
 public class ArcReversalTests extends InferenceAlgorithmTests {
 
@@ -144,10 +152,46 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 		try {
 			// test max expected utility
 			Double meuEvaluation = algorithm.getGlobalUtility().values[0];
-			assertEquals(90.2, meuEvaluation, maxError);
+			assertEquals(96.006, meuEvaluation, maxError);
 		} catch (Exception e) {
 			printExceptionAndFailIfImplemented(e);
 		}
+		
+		
+		// Test optimal policy
+		Variable D = null;
+		try {
+			D = network.getVariable("D");
+		} catch (ProbNodeNotFoundException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		
+		Potential policy = algorithm.getOptimizedPolicy(D);
+		assertNotNull(policy);
+
+		// Test the size of the domain of the policy
+		List<Variable> domainPolicy = policy.getVariables();
+		domainPolicy.remove(D);
+		assertEquals(1, domainPolicy.size());
+		
+		// Test the optimal choice of the policy
+		double[] truePolicy = { 1.0, 0.0, 0.0, 1.0 };
+		assertTrue(areEquals(getTablePotential(policy).getValues(), truePolicy));
+		
+		
+	}
+	
+	private TablePotential getTablePotential(Potential potential){
+		TablePotential table=null;
+		 try {
+			 table = potential.tableProject(null, null).get(0);
+		} catch (NonProjectablePotentialException
+				| WrongCriterionException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		 return table;
 	}
 	
 }
