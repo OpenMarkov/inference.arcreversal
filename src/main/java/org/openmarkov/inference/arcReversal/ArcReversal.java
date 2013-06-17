@@ -277,7 +277,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		// It's only necessary to add "no forgetting arcs"
 		// when there's more than one decision node
 		if (decisionVariables.size() > 1) {
-			orderedVariables = ProbNetOperations.sortTopologically(probNet, decisionVariables);
+			orderedVariables = ProbNetOperations.sortTopologically(this.probNet, decisionVariables);
 
 			for (int i = 0; i < orderedVariables.size() - 1; i++) {
 
