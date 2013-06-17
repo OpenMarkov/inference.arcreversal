@@ -420,7 +420,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		if (needToCheckIfEvidenceIsCompatible) {
 			checkIfEvidenceIsCompatible(this.probNet, evidence);
 		}
-
+		
 		/*
 		for (ProbNode probNode : this.probNet.getProbNodes()) {
 			System.out.print (probNode.getName());
@@ -484,7 +484,6 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		// and eliminating all barren nodes
 		prunedNet = pruneNetwork(this.probNet);
-
 		// probs = getIndividualProbabilitiesAndUtilitiesAfterFirstPrune(probNet, variablesOfInterest);
 
 		//TablePotential jointProbability = null;
