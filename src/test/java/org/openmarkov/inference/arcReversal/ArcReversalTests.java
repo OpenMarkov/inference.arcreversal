@@ -45,11 +45,6 @@ import org.openmarkov.core.model.network.potential.TablePotential;
 
 public class ArcReversalTests extends InferenceAlgorithmTests {
 
-	@BeforeClass 
-	public static void setUpBeforeClass() {
-		System.out.print("hola");
-	}
-	
 	// Initialization
 	@Before
 	public void setUp() throws Exception {

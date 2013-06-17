@@ -37,10 +37,10 @@ import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 //import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
 import org.openmarkov.core.model.graph.Graph;
-import org.openmarkov.core.model.graph.Link;
+//import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.MarkovDecisionNetwork;
+//import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 //import org.openmarkov.core.model.network.MarkovDecisionNetwork;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -57,7 +57,7 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
 //import org.openmarkov.core.model.network.potential.PotentialType;
 import org.openmarkov.core.model.network.potential.TablePotential;
-import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+//import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 //import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 //import org.openmarkov.core.model.network.type.BayesianNetworkType;
 import org.openmarkov.core.model.network.type.InfluenceDiagramType;
@@ -101,7 +101,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	private HashMap<Variable, String> strategy;
 	private TablePotential globalUtility;
 	// Auxiliar output corresponding to a decision
-	private TablePotential expectedUtility;
+	//private TablePotential expectedUtility;
 
 	/** Set of network types where the algorithm can be applied. */
 	private List<NetworkType> networkTypesApplicable;
@@ -263,7 +263,6 @@ public class ArcReversal extends InferenceAlgorithm {
 	 * The assumption of “no forgetting” is made explicit by arcs
 	 * from predecessors of decision nodes
 	 */
-
 	private void addNoForgettingArcs() {
 
 		List<Variable> decisionVariables = this.probNet
