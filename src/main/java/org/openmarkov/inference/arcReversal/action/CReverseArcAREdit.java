@@ -152,15 +152,14 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		// Meaning: P(x, y|a, b, c) = pot(x) · pot(y)
 
 		// pot(x) are added to xyPotentials 
-		for (Potential parentsOldPotential : parentsOldPotentials) {
+		for (Potential parentsOldPotential : this.parentsOldPotentials) {
 			xyPotentials.add((TablePotential) parentsOldPotential);
 		}
 		
 		// pot(y) are added to xyPotentials 
-		for (Potential childsOldPotential : childsOldPotentials) {
+		for (Potential childsOldPotential : this.childsOldPotentials) {
 			xyPotentials.add((TablePotential) childsOldPotential);
 		}
-	
 
 		// xyPotentials are multiplied
 		TablePotential xyPotentialMultiplied = DiscretePotentialOperations.multiply(xyPotentials);

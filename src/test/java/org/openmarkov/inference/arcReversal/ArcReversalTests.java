@@ -115,7 +115,6 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 		network = NetsFactory.createInfluenceDiagramDecisionTestProblemWithoutSV(prevalence, sensitivity, specificity);
 		InferenceAlgorithm algorithm = buildInferenceAlgorithm(network);
 
-
 		// Create an evidence case
 		// (An evidence case is composed of a set of findings)
 		EvidenceCase evidence = new EvidenceCase();
