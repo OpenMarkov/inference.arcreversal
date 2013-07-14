@@ -11,9 +11,9 @@ import java.util.Collection;
 import java.util.HashMap;
 //import java.util.HashSet;
 import java.util.List;
-import java.util.Stack;
-
+//import java.util.Stack;
 import java.util.Iterator;
+
 
 //import org.openmarkov.core.exception.CanNotDoEditException;
 //import org.openmarkov.core.exception.ConstraintViolationException;
@@ -36,7 +36,7 @@ import org.openmarkov.core.inference.InferenceAlgorithm;
 //import org.openmarkov.core.inference.PartialOrder;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 //import org.openmarkov.core.inference.heuristic.EliminationHeuristic;
-import org.openmarkov.core.model.graph.Graph;
+//import org.openmarkov.core.model.graph.Graph;
 //import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.graph.Node;
 import org.openmarkov.core.model.network.EvidenceCase;
@@ -75,6 +75,7 @@ import org.openmarkov.inference.arcReversal.action.CRemoveNodeAREdit;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
 import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
+//import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
 
 /**
  * <code>ArcReversal</code> algorithm for Bayesian networks and influence
@@ -400,9 +401,17 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	@Override
 	public TablePotential getGlobalUtility()
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
+			throws IncompatibleEvidenceException, UnexpectedInferenceException {		
+
+		try {
+			resolveNetwork();
+		} catch (WrongCriterionException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+
 		return this.globalUtility;
+
 	}
 
 	@Override
@@ -420,7 +429,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		if (needToCheckIfEvidenceIsCompatible) {
 			checkIfEvidenceIsCompatible(this.probNet, evidence);
 		}
-		
+
 		/*
 		for (ProbNode probNode : this.probNet.getProbNodes()) {
 			System.out.print (probNode.getName());
@@ -771,11 +780,8 @@ public class ArcReversal extends InferenceAlgorithm {
 	private void resolveNetwork() throws WrongCriterionException,
 	IncompatibleEvidenceException, UnexpectedInferenceException {
 
-		//resolveNetwork(InferencePurpose.STRATEGY_AND_MEU);
-		ProbNet reducedProbNet = null;
-		//reducedProbNet = constructAuxiliaryNetwork(probNet,null,null);
-		HashMap<Variable, TablePotential> auxGlobalUtility = 
-				performInference(reducedProbNet, new ArrayList<Variable>(), new EvidenceCase(getPreResolutionEvidence())); // purpose, 
+		//HashMap<Variable, TablePotential> auxGlobalUtility = 
+		//		performInference(this.probNet, new ArrayList<Variable>(), new EvidenceCase(getPreResolutionEvidence())); // purpose, 
 		//if (purpose== InferencePurpose.STRATEGY_AND_MEU){
 		//globalUtility = auxGlobalUtility;
 		//}
@@ -784,6 +790,11 @@ public class ArcReversal extends InferenceAlgorithm {
 		//}
 
 		//inferenceState = InferenceState.POSTRESOLUTION;
+
+
+		// Comment this call. Prepare the network and the perform inference... The global utility is being calculated and stored...
+		getProbsAndUtilities();
+
 	}
 
 
@@ -969,10 +980,10 @@ public class ArcReversal extends InferenceAlgorithm {
 		}
 
 		// Finally, the utility node(s) is/are the one left in the network
-		
+
 		// if more than one utility node... SUM !
-		
-		
+
+
 		//List<TablePotential> utilityPotentialsList = new ArrayList<TablePotential>();
 		/*
 		for (ProbNode probNode : net.getProbNodes()) {
@@ -980,9 +991,9 @@ public class ArcReversal extends InferenceAlgorithm {
 				utilityPotentialsList.add((TablePotential)potential);
 			}
 		}
-		
+
 		TablePotential utilityPotential;
-		
+
 		if (utilityPotentialsList.size() == 1)
 		{
 			utilityPotential = utilityPotentialsList.get (0);
@@ -991,28 +1002,28 @@ public class ArcReversal extends InferenceAlgorithm {
 		{
 			utilityPotential = DiscretePotentialOperations.sum (utilityPotentialsList);
 		}
-		*/
-		
+		 */
+
 		List<ProbNode> utilityProbNodes = net.getProbNodes(NodeType.UTILITY);
-		
+
 		for (ProbNode utilityProbNode : utilityProbNodes ) {
 			try {
 				//if (utilityProbNode.getPotentials() != null && utilityProbNode.getPotentials().size() > 0) {
-					individualProbabilities.put(utilityProbNode.getVariable(),net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
-					//utilityPotentialsList.add(net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
-					this.setGlobalUtility(net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+				individualProbabilities.put(utilityProbNode.getVariable(),net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+				//utilityPotentialsList.add(net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
+				this.setGlobalUtility(net.getProbNode(utilityProbNode.getVariable()).getUtilityFunction());
 				//}
 			} catch (NonProjectablePotentialException | WrongCriterionException e) {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
 		}
-		
+
 		//TablePotential sumUtilityPotentials = DiscretePotentialOperations.sum(utilityPotentialsList);	
 
 		//this.setGlobalUtility(sumUtilityPotentials); //= sum of utilities... ; no?
-		
-		
+
+
 		//this.setGlobalUtility(utilityPotentialsList.get(0));
 		//System.out.println(net);
 
@@ -1100,12 +1111,15 @@ public class ArcReversal extends InferenceAlgorithm {
 	 * 		   and has as only successor that same value node. If there is not a
 	 * 		   node with these characteristics, the methods returns null
 	 * 
+	 * 			Note, 13/07/2013 -> or has as children only value nodes...
+	 * 
 	 */
 	private Node getChanceNodeCPandOSValueNode(ProbNet probNet) {
 		Node node = null;
 		Node auxNode = null;
 
 		boolean nodeFound = false;
+		boolean allChildrenValueNodes = true;
 
 		// We fetch all the conditional predecessors of the utility probNodes
 		List<Node> utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(probNet);
@@ -1116,12 +1130,28 @@ public class ArcReversal extends InferenceAlgorithm {
 			auxNode = utilityProbNodesConditionalPredecessorsIterator.next();
 			// The auxiliary node is a chance node and a conditional predecessor (direct predecessor) 
 			// of a value node
-			// and if it has only one children, this can only be that value node,
-			// so the kind of node that is being looked for is found
 			try {
-				if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE && auxNode.getChildren().size() == 1) {
-					nodeFound = true;
-					node = auxNode;
+				if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE) {
+					// and if it has only one children, this can only be that value node,
+					// so the kind of node that is being looked for is found
+					if (auxNode.getChildren().size() == 1) {
+						nodeFound = true;
+					}
+					// or if all the children are value nodes...
+					if (!nodeFound) {
+						allChildrenValueNodes = true;
+						for (Node child : auxNode.getChildren()) {
+							if (probNet.getProbNode(child).getNodeType() != NodeType.UTILITY) {
+								allChildrenValueNodes = false;
+							}
+						}
+						if (allChildrenValueNodes) {
+							nodeFound = true;
+						}
+					}
+					if (nodeFound) {
+						node = auxNode;
+					}
 				}
 			} catch (ProbNodeNotFoundException e) {
 				// TODO Auto-generated catch block
@@ -1138,6 +1168,8 @@ public class ArcReversal extends InferenceAlgorithm {
 	 *         and that the conditional predecessors of that value node
 	 *         are a proper subset of the union of that node and its informational predecessors
 	 *         If there is not a node with these characteristics, the methods returns null
+	 *         
+	 *         Note, 13/07/2013 -> checking all the value nodes...
 	 * 
 	 */
 	private Node getDecisionNodeCPValueNodeAndCPSubsetIPuI(ProbNet probNet) {
@@ -1170,11 +1202,14 @@ public class ArcReversal extends InferenceAlgorithm {
 		while (utilityProbNodesIterator.hasNext() && !nodeFound) {
 			auxUtilityNode = utilityProbNodesIterator.next();
 			// We fetch all the conditional predecessors of a utility probNode
-			List<Node> utilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, auxUtilityNode);
+			List<Node> utilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, auxUtilityNode);	
+			List<Node> auxUtilityProbNodeConditionalPredecessors = new ArrayList<Node>();
+			List<Node> aux2UtilityProbNodeConditionalPredecessors = new ArrayList<Node>();
 			// We create an iterator on the conditional predecessor of that utility node
 			Iterator<Node> utilityProbNodeConditionalPredecesorsIterator = utilityProbNodeConditionalPredecessors.iterator();
-			// The conditional predecesors are iterated, if the kind of node that is being looked for is not found
+			// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
 			while (utilityProbNodeConditionalPredecesorsIterator.hasNext() && !nodeFound) {
+				auxUtilityProbNodeConditionalPredecessors = new ArrayList<Node>(utilityProbNodeConditionalPredecessors);
 				auxNode = utilityProbNodeConditionalPredecesorsIterator.next();
 				try {
 					// If the auxiliary node is a decision node 
@@ -1188,8 +1223,40 @@ public class ArcReversal extends InferenceAlgorithm {
 						informationalPredecessorAndDecisionNode.clear();
 						informationalPredecessorAndDecisionNode.addAll(auxNode.getParents());
 						informationalPredecessorAndDecisionNode.add(auxNode);
-						if (informationalPredecessorAndDecisionNode.containsAll(utilityProbNodeConditionalPredecessors) && 
-								utilityProbNodeConditionalPredecessors.size() <= informationalPredecessorAndDecisionNode.size()) {
+
+						// Si tiene más de un hijo que es nodo de utilidad, tb hay que incluirlo, al final sería como sumar ambos 
+						// con todas las consecuencias... (infomationaPredecessors de los demás, incluidos...)
+
+						/*
+						if (auxNode.getChildren().size() > 1) {
+						for (Node auxNodeChildren : auxNode.getChildren()) {
+							if (auxNodeChildren.get) {
+
+							}
+						}
+						}
+						 */
+
+
+						// If the utility node has siblings and this are utility nodes, the informational predeccesors of them are neccesary too
+						if (auxNode.getChildren().size() > 1) {
+							for (Node auxNodeChildren : auxNode.getChildren()) {
+								try {
+									if (probNet.getProbNode(auxNodeChildren).getNodeType() == NodeType.UTILITY &&
+											probNet.getProbNode(auxNodeChildren).getName().compareTo(auxUtilityNode.getName()) != 0) {
+										aux2UtilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, probNet.getProbNode(auxNodeChildren));
+										aux2UtilityProbNodeConditionalPredecessors.removeAll(auxUtilityProbNodeConditionalPredecessors);
+										auxUtilityProbNodeConditionalPredecessors.addAll(aux2UtilityProbNodeConditionalPredecessors);
+									}
+								} catch (ProbNodeNotFoundException e) {
+									// TODO Auto-generated catch block
+									e.printStackTrace();
+								}
+							}
+						}
+
+						if (informationalPredecessorAndDecisionNode.containsAll(auxUtilityProbNodeConditionalPredecessors) && 
+								auxUtilityProbNodeConditionalPredecessors.size() <= informationalPredecessorAndDecisionNode.size()) {
 							removable = false;
 							// if the network has only one value node, the node is potentially removable
 							if (this.probNetHasOnlyOneValueNode) {

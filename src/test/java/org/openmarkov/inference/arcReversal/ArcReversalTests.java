@@ -140,8 +140,11 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 		algorithm.setPreResolutionEvidence (evidence);
         //HashMap<Variable, TablePotential> individualProbabilities = null;
         //individualProbabilities = inferenceAlgorithm.getProbsAndUtilities();
-		algorithm.getProbsAndUtilities();
-        System.out.println(((ArcReversal) algorithm).getGlobalUtility());
+		//algorithm.getProbsAndUtilities();
+		
+		
+		
+        System.out.println(((ArcReversal) algorithm).getGlobalUtility().values[0]);
         System.out.println(((ArcReversal) algorithm).getStrategy());
 		try {
 			// test max expected utility
@@ -151,7 +154,18 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 			printExceptionAndFailIfImplemented(e);
 		}
 		
+		// ||
+		// ||
+		// ||
+		// vv
 		
+		// No tested !!!
+
+		// ||
+		// ||
+		// ||
+		// vv
+
 		// Test optimal policy
 		Variable D = null;
 		try {
