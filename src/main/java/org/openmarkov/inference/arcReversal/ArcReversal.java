@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Iterator;
 
 
+
 //import org.openmarkov.core.exception.CanNotDoEditException;
 //import org.openmarkov.core.exception.ConstraintViolationException;
 //import org.openmarkov.core.action.InvertLinkEdit;
@@ -75,6 +76,7 @@ import org.openmarkov.inference.arcReversal.action.CRemoveNodeAREdit;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
 import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
+import org.openmarkov.inference.arcReversal.tools.Crono;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
 
 /**
@@ -109,6 +111,9 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	private boolean probNetHasOnlyOneValueNode;
 
+	private Crono arcReversalCrono;
+	//private Thread arcReversalCronoThread;
+	
 	/**
 	 * Set of additional constraints that the ProbNet must satisfy in
 	 * conjunction with the constraints typical of the network types. Its
@@ -182,6 +187,10 @@ public class ArcReversal extends InferenceAlgorithm {
 		return this.strategy;
 	}
 
+	public long getCronoElapsedTime () {
+		return arcReversalCrono.getElapsedTime(arcReversalCrono);
+	}
+	
 	/*
 	 * (non-Javadoc)
 	 * 
@@ -364,6 +373,9 @@ public class ArcReversal extends InferenceAlgorithm {
 		this.probNetHasOnlyOneValueNode = this.probNet.getProbNodes(NodeType.UTILITY).size()==1;
 		setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
 		setConditioningVariables(new ArrayList<Variable>());
+		// initialize variables to get the time and space used by the algorithm during the inference
+		this.arcReversalCrono = new Crono();
+		//this.arcReversalCronoThread = new Thread(this.arcReversalCrono);
 
 	}
 
@@ -505,7 +517,13 @@ public class ArcReversal extends InferenceAlgorithm {
 		// "At that point, it has determined all of the optimal policies and computed the maximal
 		// expected utility."
 
+		this.arcReversalCrono.start();
+		
+		this.arcReversalCrono.start();
+		
 		individualProbabilities = performInference(prunedNet, variablesOfInterest, new EvidenceCase(getPreResolutionEvidence())); // InferencePurpose.POSTERIOR_PROB
+		this.arcReversalCrono.stopCrono(arcReversalCrono);
+		
 		//System.out.println(individualProbabilities);
 		//System.out.println(this.strategy);
 		return individualProbabilities;
