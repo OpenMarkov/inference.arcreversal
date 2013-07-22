@@ -16,6 +16,10 @@ import java.util.Iterator;
 
 
 
+
+
+
+
 //import org.openmarkov.core.exception.CanNotDoEditException;
 //import org.openmarkov.core.exception.ConstraintViolationException;
 //import org.openmarkov.core.action.InvertLinkEdit;
@@ -76,8 +80,9 @@ import org.openmarkov.inference.arcReversal.action.CRemoveNodeAREdit;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
 import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
-import org.openmarkov.inference.arcReversal.tools.Crono;
-//import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
+import org.openmarkov.inference.arcReversal.tools.ProbNetSize;
+import org.openmarkov.inference.arcReversal.tools.StopWatch;
+
 
 /**
  * <code>ArcReversal</code> algorithm for Bayesian networks and influence
@@ -111,8 +116,9 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	private boolean probNetHasOnlyOneValueNode;
 
-	private Crono arcReversalCrono;
+	private StopWatch arcReversalStopWatch;
 	//private Thread arcReversalCronoThread;
+	private ProbNetSize arcReversalProbNetSize;
 	
 	/**
 	 * Set of additional constraints that the ProbNet must satisfy in
@@ -187,9 +193,26 @@ public class ArcReversal extends InferenceAlgorithm {
 		return this.strategy;
 	}
 
-	public long getCronoElapsedTime () {
-		return arcReversalCrono.getElapsedTime(arcReversalCrono);
+	public long getStopWatchElapsedTime () {
+		return this.arcReversalStopWatch.getElapsedTime();
 	}
+
+	public void startStopWatchElapsedTime () {
+		this.arcReversalStopWatch.start();
+	}
+
+	public void stopStopWatchElapsedTime () {
+		this.arcReversalStopWatch.stop();
+	}
+	
+	public long getArcReversalProbNetSizeCPT() {
+		return arcReversalProbNetSize.getMaxProbNetSizeCPT();
+	}
+
+	public long getArcReversalProbNetSizeVar() {
+		return arcReversalProbNetSize.getMaxProbNetSizeVar();
+	}
+
 	
 	/*
 	 * (non-Javadoc)
@@ -374,9 +397,8 @@ public class ArcReversal extends InferenceAlgorithm {
 		setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
 		setConditioningVariables(new ArrayList<Variable>());
 		// initialize variables to get the time and space used by the algorithm during the inference
-		this.arcReversalCrono = new Crono();
-		//this.arcReversalCronoThread = new Thread(this.arcReversalCrono);
-
+		this.arcReversalStopWatch = new StopWatch();
+		this.arcReversalProbNetSize = new ProbNetSize();
 	}
 
 	// PRE & POST also for this algorithm in the same class?
@@ -517,13 +539,10 @@ public class ArcReversal extends InferenceAlgorithm {
 		// "At that point, it has determined all of the optimal policies and computed the maximal
 		// expected utility."
 
-		this.arcReversalCrono.start();
-		
-		this.arcReversalCrono.start();
 		
 		individualProbabilities = performInference(prunedNet, variablesOfInterest, new EvidenceCase(getPreResolutionEvidence())); // InferencePurpose.POSTERIOR_PROB
-		this.arcReversalCrono.stopCrono(arcReversalCrono);
 		
+	
 		//System.out.println(individualProbabilities);
 		//System.out.println(this.strategy);
 		return individualProbabilities;
@@ -903,6 +922,14 @@ public class ArcReversal extends InferenceAlgorithm {
 		List<Node> utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(net);
 		// While the value node has conditional predecessors
 		while (utilityProbNodesConditionalPredecessors.size() != 0) {
+			
+			InvokeGarbageCollector();
+			
+			//update probnetsize...
+			arcReversalProbNetSize.updateMaxProbNetSize(net);
+			////System.out.println("AR CPT: " + this.getArcReversalProbNetSizeCPT());
+			////System.out.println("AR Var: " + this.getArcReversalProbNetSizeVar());
+			
 			// check if there exists a chance node that is conditional predecessor
 			// of a value node and whose only successor is that value node
 			i = getChanceNodeCPandOSValueNode(net);
@@ -990,6 +1017,9 @@ public class ArcReversal extends InferenceAlgorithm {
 						// TODO Auto-generated catch block
 						e.printStackTrace();
 					}
+					
+					//InvokeGarbageCollector();
+					
 				}
 
 			}
@@ -1503,6 +1533,13 @@ public class ArcReversal extends InferenceAlgorithm {
 			}
 		}
 
+	}
+	
+	private void InvokeGarbageCollector() {
+		//gc...
+		stopStopWatchElapsedTime();
+		System.gc();
+		startStopWatchElapsedTime();
 	}
 
 }
