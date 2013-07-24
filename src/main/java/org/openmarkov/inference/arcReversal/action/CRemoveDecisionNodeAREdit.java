@@ -60,16 +60,5 @@ public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 		return newPotential;
 	
 	}
-	
-	/*private boolean isThereAUtilityPotential(
-			ArrayList<Potential> arrayListPotentials) {
-		boolean isThere = false;
-		for (int i=0;(i<arrayListPotentials.size())&&!isThere;i++){
-			isThere = arrayListPotentials.get(i).getPotentialRole()==PotentialRole.UTILITY;
-		}
-		return isThere;
-	}
-*/
-
 
 }

@@ -301,27 +301,12 @@ implements UsesVariable {
 
 		boolean addNewPotentials;
 		addNewPotentials = false;
-		//if (inferenceState==InferenceState.PRERESOLUTION){
-		//	if (!isLastVariable){
+
 		// add edit to add the new potentials
 		addNewPotentials = true;
-		//	}
-		//	else{
-		//globalUtility = newPotentials.utilityPotential;
-		//	}
-		//}
-		//else{//POSTRESOLUTION
-		//	if ((inferencePurpose == InferencePurpose.POSTERIOR_PROB)||
-		//			(inferencePurpose == InferencePurpose.EXPECTED_UTIL)||(!isLastVariable)){
-		//		addNewPotentials = true;
-		//	}
-		//	else{
-		this.posteriorUtility = this.newPotentials.utilityPotential;
-		//	}
-		//}
 
-		// if (inferenceState = ??? ) ...
-		// ??? mine -> posteriorUtility = newPotentials.utilityPotential;
+		this.posteriorUtility = this.newPotentials.utilityPotential;
+
 
 		if (addNewPotentials){
 			// add edit to add the new potentials
