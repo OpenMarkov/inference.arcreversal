@@ -87,9 +87,9 @@ public class ArcReversal extends InferenceAlgorithm {
 	 */
 	private List<PNConstraint> additionalConstraints;
 
-	private boolean forceGarbageCollector = true;
-	private boolean measureTime = true;
-	private boolean measureSize = true;
+	private boolean forceGarbageCollector = false;
+	private boolean measureTime = false;
+	private boolean measureSize = false;
 
 
 	public boolean getForceGarbageCollector() {
@@ -813,7 +813,8 @@ public class ArcReversal extends InferenceAlgorithm {
 		ProbNode auxProbNode1;
 		ProbNode auxProbNode2;
 
-
+		String variableEliminationOrder = "";
+		
 		// Finally, the utility node(s) is/are the one left in the network
 
 
@@ -844,6 +845,7 @@ public class ArcReversal extends InferenceAlgorithm {
 			if (i != null) {
 				// then, node has to be removed
 				try {
+					variableEliminationOrder = variableEliminationOrder + net.getProbNode(i).getName() + ",";
 					/*
 					Shachter theorem 1 
 					node i may be removed by conditional expectation.
@@ -869,6 +871,7 @@ public class ArcReversal extends InferenceAlgorithm {
 				if (i != null) {
 					// then, node has to be removed
 					try {
+						variableEliminationOrder = variableEliminationOrder + net.getProbNode(i).getName() + ",";
 						// no need to take in count the need of making links between IP of
 						// the decision node and the value node because the value node
 						// is already linked to them (because of the no-forgetting-arcs, right?)
@@ -915,6 +918,7 @@ public class ArcReversal extends InferenceAlgorithm {
 					// but it has not to be a barren node, because it will be a conditional predecessor
 					// of the utility node
 					try {
+						variableEliminationOrder = variableEliminationOrder + net.getProbNode(i).getName() + ",";
 						individualProbabilities.put(net.getProbNode(i).getVariable(),
 								eliminateVariable(net.getProbNode(i).getVariable(), false, net, null)); // purpose, 
 					} catch (ProbNodeNotFoundException e) {
@@ -924,10 +928,13 @@ public class ArcReversal extends InferenceAlgorithm {
 				}
 
 			}
+	
 			// The network has changed, so the conditional predecessor of the utility nodes are updated
 			utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(net);
 		}
 
+		System.out.print(variableEliminationOrder);
+		System.out.println("===========");
 		// Finally, the utility node(s) is/are the one left in the network
 
 		// if more than one utility node... SUM !
