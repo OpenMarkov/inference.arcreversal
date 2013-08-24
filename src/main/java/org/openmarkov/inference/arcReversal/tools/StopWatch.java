@@ -4,6 +4,9 @@
  * distributed on an "AS IS" basis, WITHOUT WARRANTIES OF ANY KIND.
  */
 
+/*
+http://docs.guava-libraries.googlecode.com/git-history/release/javadoc/com/google/common/base/Stopwatch.html
+*/
 
 package org.openmarkov.inference.arcReversal.tools;
 
@@ -18,9 +21,9 @@ public class StopWatch {
 	private boolean running = false;
 	
 	private long getTime() {
-		return System.currentTimeMillis();
+		//return System.currentTimeMillis();
 		//return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
-		//return System.nanoTime();
+		return System.nanoTime();
 	}
 
 	public void start() {
