@@ -126,7 +126,7 @@ public class ArcReversal extends InferenceAlgorithm {
 			thesisDBConnection.dbConnect();
 			inferenceAlgorithmIDsMap = thesisDBConnection.getInferenceAlgorithmIDs();
 			inferenceAlgorithmID = inferenceAlgorithmIDsMap.get(inferenceAlgorithmKey);
-			thesisDBConnection.dbConnect();	
+			thesisDBConnection.dbDisconnect();	
 		} catch (SQLException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
