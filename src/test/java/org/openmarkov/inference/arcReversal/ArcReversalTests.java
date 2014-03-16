@@ -8,18 +8,14 @@ package org.openmarkov.inference.arcReversal;
 
 /** @author artasom */
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.util.List;
 //import java.io.InputStream;
 //import java.util.ArrayList;
 //import java.util.HashMap;
 
 import org.junit.Before;
-import org.junit.BeforeClass;
 import org.junit.Test;
 import org.openmarkov.core.exception.ConstraintViolationException;
 import org.openmarkov.core.exception.IncompatibleEvidenceException;
@@ -39,7 +35,6 @@ import org.openmarkov.core.model.network.ProbNet;
 //import org.openmarkov.core.model.network.potential.PotentialRole;
 //import org.openmarkov.core.model.network.potential.TablePotential;
 //import org.openmarkov.core.model.network.potential.UniformPotential;
-import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 
@@ -49,7 +44,7 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 	@Before
 	public void setUp() throws Exception {
 
-		super.setUp();
+		//super.setUp(); // This has disappeared in core 0.1.4
 		maxError = 1E-6;
 	}
 
@@ -64,7 +59,6 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 	 * @throws ParserException
 	 * @throws IOException
 	 * @throws FileNotFoundException
-	 * @throws NotEnoughMemoryException
 	 * @throws ProbNodeNotFoundException
 	 * @throws ConstraintViolationException
 	 * @throws NotEvaluableNetworkException

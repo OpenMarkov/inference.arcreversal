@@ -45,9 +45,9 @@ import org.openmarkov.inference.arcReversal.ArcReversal;
 public abstract class CRemoveNodeAREdit extends CompoundPNEdit 
 implements UsesVariable {
 
-	protected Variable variable;
+	protected final Variable variable;
 
-	protected NodeType nodeType;
+	protected final NodeType nodeType;
 
 	protected List<Node> parents;
 
@@ -76,13 +76,13 @@ implements UsesVariable {
 	}
 
 	public void setPolicy(String policy) {
-		policy = policy;
+		this.policy = policy;
 	}
 
 	private boolean isLastVariable;
 	private boolean deleteUtilityVariables;
 
-	protected Logger logger;
+	protected final Logger logger;
 
 	private TablePotential globalUtility;
 
@@ -136,7 +136,7 @@ implements UsesVariable {
 	 */
 	private class PotentialsAfterElimination {
 		TablePotential probabilityPotential;
-		List<TablePotential> utilityPotential = new ArrayList<TablePotential>();
+		final List<TablePotential> utilityPotential = new ArrayList<TablePotential>();
 		TablePotential normalizedProbabilityPotential;
 
 		public TablePotential getProbabilityPotential() {
@@ -186,11 +186,11 @@ implements UsesVariable {
 		variable = variableToDelete;
 		nodeType = probNet.getProbNode(variable).getNodeType();
 		logger= Logger.getLogger(class1);
-		isLastVariable = isLastVariable;
+		this.isLastVariable = isLastVariable;
 		deleteUtilityVariables = false;
 		//inferenceState = inferenceState;
 		//inferencePurpose = purpose;
-		constantPotentials = constantPotentials;
+		this.constantPotentials = constantPotentials;
 	}
 
 	public void undo() {
@@ -331,8 +331,8 @@ implements UsesVariable {
 
 
 	/**
-	 * @param utilityPotentialsVariable2 
-	 * @throws NotEnoughMemoryException 
+	 * @param probPotentialsVariable probPotentialsVariable
+     * @param utilityPotentialsVariable
 	 * 
 	 */
 	// InferencePurpose purpose,
@@ -550,7 +550,6 @@ implements UsesVariable {
 	 * Adds <code>utilityPotentials</code> received.
 	 * @param utilityPotentials <code>List</code> of <code>Potential</code>s.
 	 * @return utilityPotential <code>Potential</code>.
-	 * @throws NotEnoughMemoryException
 	 */
 	protected TablePotential calculateUtilityPotential (List<TablePotential> utilityPotentials)
 	{
@@ -574,7 +573,7 @@ implements UsesVariable {
 
 
 	/**
-	 * @param utilityPotential. The utility potentials already summed up
+	 * @param utilityPotential The utility potentials already summed up
 	 * @param variable (decision that is being eliminated)
 	 * @return A string with the decision and the value that maximizes the decision that is being removed in the ProbNet
 	 */

@@ -6,6 +6,8 @@
 
 package org.openmarkov.inference.arcReversal.action;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.openmarkov.core.model.network.ProbNet;
@@ -61,4 +63,31 @@ public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 	
 	}
 
+	/*
+	 * ??? Cuándo apareció esto en variableElimimnation ???
+	 * 
+	  @Override
+	 
+	protected List<TablePotential> marginalizeVariableFromPotentials(
+			TablePotential probabilityPotential, List<TablePotential> utilityPotentials) {
+
+		List<TablePotential> potentialsToMarginalize = new ArrayList<>();
+		if (!utilityPotentials.isEmpty()) {
+			potentialsToMarginalize.add(DiscretePotentialOperations.sum(utilityPotentials));
+		}
+		if (probabilityPotential != null) {
+			potentialsToMarginalize.add(probabilityPotential);
+		}
+		TablePotential[] newPotentials = DiscretePotentialOperations.multiplyAndMaximizeUniformly(
+				potentialsToMarginalize, variable);
+		if (DiscretePotentialOperations.isThereAUtilityPotential(utilityPotentials)) {
+			// Save the policy
+			policy = newPotentials[1];
+		}
+		if (utilityPotentials.size() == 1) {
+			newPotentials[0].setUtilityVariable(utilityPotentials.get(0).getUtilityVariable());
+		}
+		return Arrays.asList(newPotentials[0]);
+	}
+	*/
 }

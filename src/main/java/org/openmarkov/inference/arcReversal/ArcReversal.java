@@ -48,11 +48,14 @@ import org.openmarkov.inference.arcReversal.action.CRemoveChanceNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CRemoveDecisionNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CRemoveNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
-import org.openmarkov.inference.arcReversal.tools.ProbNetSize;
-import org.openmarkov.inference.arcReversal.tools.StopWatch;
+//import org.openmarkov.inference.arcReversal.tools.ProbNetSize;
+//import org.openmarkov.inference.arcReversal.tools.StopWatch;
 
 import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACConfiguration;
 import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACDataBaseConnection;
+import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ProbNetSize;
+import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.StopWatch;
+
 
 /**
  * <code>ArcReversal</code> algorithm for influence diagrams (hereinafter, ID).
@@ -86,6 +89,11 @@ public class ArcReversal extends InferenceAlgorithm {
 	private boolean measureSize = false;
 	private boolean forceGarbageCollector = false;
 	private boolean forceVariableEliminationOrder = false;
+	private String variableInferenceEliminationOrder = null;
+	private final String splitGeneralRegularExpresion = "\\|";
+	private final String generalRegularExpresion = "|";
+	private final String splitParticularRegularExpresion = ";";
+	private final String arPosType[] = {"ARPosType=0","ARPosType=1","ARPosType=2"};
 	// Crono
 	private StopWatch arcReversalStopWatch;
 	private ProbNetSize arcReversalProbNetSize;
@@ -107,25 +115,28 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	public ArcReversal(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
-		this.probNet = probNet.copy();
-		this.pNESupport = this.probNet.getPNESupport();
-		this.probNetHasOnlyOneValueNode = this.probNet.getProbNodes(NodeType.UTILITY).size()==1;
-		setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
-		setConditioningVariables(new ArrayList<Variable>());
-		// initialize variables to get the time and space used by the algorithm during the inference
-		this.arcReversalStopWatch = new StopWatch();
-		// max net size...
-		this.arcReversalProbNetSize = new ProbNetSize();
-		// Algorithm comparison set-up
-		acConfiguration = ACConfiguration.getInstance();
-		this.measureTime = acConfiguration.getMeasureTime();
-		this.measureSize = acConfiguration.getMeasureSize();
-		this.forceGarbageCollector = acConfiguration.getForceGarbageCollector();
-		this.forceVariableEliminationOrder = acConfiguration.getForceVariableEliminationOrder();
 		try {
+			probNet = probNet.copy();
+			pNESupport = this.probNet.getPNESupport();
+			probNetHasOnlyOneValueNode = this.probNet.getProbNodes(NodeType.UTILITY).size()==1;
+			setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
+			setConditioningVariables(new ArrayList<Variable>());
+			// initialize variables to get the time and space used by the algorithm during the inference
+			arcReversalStopWatch = new StopWatch();
+			// max net size...
+			arcReversalProbNetSize = new ProbNetSize();
+			// Algorithm comparison set-up
+			acConfiguration = ACConfiguration.getInstance();
+			measureTime = acConfiguration.getMeasureTime();
+			measureSize = acConfiguration.getMeasureSize();
+			forceGarbageCollector = acConfiguration.getForceGarbageCollector();
+			forceVariableEliminationOrder = acConfiguration.getForceVariableEliminationOrder();
 			thesisDBConnection.dbConnect();
 			inferenceAlgorithmIDsMap = thesisDBConnection.getInferenceAlgorithmIDs();
 			inferenceAlgorithmID = inferenceAlgorithmIDsMap.get(inferenceAlgorithmKey);
+			if (forceVariableEliminationOrder && !acConfiguration.getStoreVariableInferenceOrder()) {
+				variableInferenceEliminationOrder = thesisDBConnection.getProbNetVariableInferenceEliminationOrder(probNet.getName());
+			}
 			thesisDBConnection.dbDisconnect();	
 		} catch (SQLException e) {
 			// TODO Auto-generated catch block
@@ -135,16 +146,16 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	private void startStopWatchElapsedTime () {
 		if (measureTime) {
-			this.arcReversalStopWatch.start();
+			arcReversalStopWatch.start();
 		}
 	}
 	private void stopStopWatchElapsedTime () {
 		if (measureTime) {
-			this.arcReversalStopWatch.stop();
+			arcReversalStopWatch.stop();
 		}
 	}
 	private long getInferencedIDsTimeTaken() {
-		return this.arcReversalStopWatch.getElapsedTime();
+		return arcReversalStopWatch.getElapsedTime();
 	}
 
 	private long getInferencedIDsMemoryUsed() {
@@ -160,7 +171,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	 */
 	protected static List<PNConstraint> initializeAdditionalConstraints() {
 		List<PNConstraint> constraints;
-		constraints = new ArrayList<PNConstraint>();
+		constraints = new ArrayList<>();
 		// Necessary???
 		// constraints.add(new NoMixedParents());
 		// The ProbNet has to have at least one utility node
@@ -182,7 +193,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	 */
 	protected static List<NetworkType> initializeNetworkTypesApplicable() {
 		List<NetworkType> networkTypes;
-		networkTypes = new ArrayList<NetworkType>();
+		networkTypes = new ArrayList<>();
 		networkTypes.add(InfluenceDiagramType.getUniqueInstance());
 		return networkTypes;
 	}
@@ -407,7 +418,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	}
 
 	private void setInferenceStateAndInitializeStructures() {
-		this.strategy = new HashMap<Variable, String>();
+		this.strategy = new HashMap<>();
 		this.globalUtility = null;
 	}
 
@@ -486,7 +497,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		}
 
 		List<Variable> variablesOfInterest = this.probNet.getVariables();
-		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();;
+		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<>();
 		ProbNet prunedNet = null;
 
 
@@ -690,7 +701,6 @@ public class ArcReversal extends InferenceAlgorithm {
 	 * 
 	 * @param net
 	 * @param evidence
-	 * @throws NotEnoughMemoryException
 	 * @throws IncompatibleEvidenceException
 	 * @throws UnexpectedInferenceException
 	 */
@@ -778,7 +788,6 @@ public class ArcReversal extends InferenceAlgorithm {
 
 
 	/**
-	 * @throws NotEnoughMemoryException
 	 * @throws IncompatibleEvidenceException
 	 *             Resolves the network: Computes the optimized policies and the
 	 *             global utility. The new state is POSTRESOLUTION.
@@ -828,7 +837,7 @@ public class ArcReversal extends InferenceAlgorithm {
 					throws UnexpectedInferenceException,
 					IncompatibleEvidenceException {
 
-		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<Variable, TablePotential>();
+		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<>();
 
 		ProbNet net = network.copy();
 		ProbNet auxNetCheckingPaths = null;
@@ -843,15 +852,11 @@ public class ArcReversal extends InferenceAlgorithm {
 		ProbNode auxProbNode2;
 
 		String variableEliminationOrder = "";
+		int arcReversalPositionType = 0;
+		//To store the name of the variable in order to create the string for the order elimination
+		String variableName = null;
 
 		// Finally, the utility node(s) is/are the one left in the network
-
-
-		//TODO: make another test with more than one value node...
-		// If no super-value nodes, when a decision node has more than one children, this have to be utilty nodes, 
-		// so the expected utility will be a sum of them
-
-		//TODO: make another test with a network with evidences!
 
 		// The conditional predecessor of the utility nodes of the network are retrieved
 		List<Node> utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(net);
@@ -873,8 +878,9 @@ public class ArcReversal extends InferenceAlgorithm {
 				i = getChanceNodeCPandOSValueNode(net);
 				// if a node of these characteristics is found,
 				if (i != null) {
+					//store the name
+					variableName = net.getProbNode(i).getName();
 					// then, node has to be removed
-					variableEliminationOrder = variableEliminationOrder + net.getProbNode(i).getName() + "|";
 					/*
 					Shachter theorem 1 
 					node i may be removed by conditional expectation.
@@ -884,7 +890,8 @@ public class ArcReversal extends InferenceAlgorithm {
 					 */
 					individualProbabilities.put(net.getProbNode(i).getVariable(),
 							eliminateVariable(net.getProbNode(i).getVariable(), false, net, null)); // purpose, 
-
+					// for force var elim order
+					arcReversalPositionType=0;
 				}
 				// If such a node is not found, a new kind of node must be looked for:	
 				else {
@@ -895,21 +902,26 @@ public class ArcReversal extends InferenceAlgorithm {
 					i = getDecisionNodeCPValueNodeAndCPSubsetIPuI(net);
 					// if a node of these characteristics is found,
 					if (i != null) {
+						//store the name
+						variableName = net.getProbNode(i).getName();
 						// then, node has to be removed
-						variableEliminationOrder = variableEliminationOrder + net.getProbNode(i).getName() + "|";
 						// no need to take in count the need of making links between IP of
 						// the decision node and the value node because the value node
 						// is already linked to them (because of the no-forgetting-arcs, right?)
 						individualProbabilities.put(net.getProbNode(i).getVariable(),
 								eliminateVariable(net.getProbNode(i).getVariable(), false, net, null)); // purpose, 
 						// eliminate barren nodes
-						net = pruneNetwork(net);					
+						net = pruneNetwork(net);	
+						// for force var elim order
+						arcReversalPositionType=1;
 					}
 					else {
 						// We look for a chance node that is:
 						//   - conditional predecessor of the utility node
 						//   - has not a decision node among its children
 						i = getChanceNodeCPValueNodeAndNoDecisionChildren(net);
+						//store the name
+						variableName = net.getProbNode(i).getName();
 						// while the node i has children that are chance nodes...
 						auxChildren = i.getChildren();
 						// @ 18/08/2013
@@ -921,7 +933,7 @@ public class ArcReversal extends InferenceAlgorithm {
 						// we only have to take in count children that are chance nodes
 						for (auxChildrenIterator = auxChildren.iterator();auxChildrenIterator.hasNext();) {
 							if (net.getProbNode(auxChildrenIterator.next()).getNodeType() != NodeType.CHANCE) {
-								auxChildrenIterator.remove();;
+								auxChildrenIterator.remove();
 							}
 						}
 						//while (auxChildrenIterator.hasNext()) {
@@ -960,14 +972,17 @@ public class ArcReversal extends InferenceAlgorithm {
 						// after all these actions are taken, the node i can be removed
 						// but it has not to be a barren node, because it will be a conditional predecessor
 						// of the utility node
-						variableEliminationOrder = variableEliminationOrder + net.getProbNode(i).getName() + "|";
 						individualProbabilities.put(net.getProbNode(i).getVariable(),
 								eliminateVariable(net.getProbNode(i).getVariable(), false, net, null)); // purpose, 
 
+						// for force var elim order
+						arcReversalPositionType=2;
 					}
-
 				}
-
+				if (acConfiguration.getStoreVariableInferenceOrder()) {
+					variableEliminationOrder = variableEliminationOrder + variableName + splitParticularRegularExpresion 
+							+ "ARPosType=" + arcReversalPositionType + generalRegularExpresion;
+				}
 				// The network has changed, so the conditional predecessor of the utility nodes are updated
 				utilityProbNodesConditionalPredecessors = getUtilityProbNodesConditionalPredecessors(net);
 			}
@@ -979,14 +994,14 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		////System.out.print(variableEliminationOrder);
 		////System.out.println("===========");
-		
+
 		// Finally, the utility node(s) is/are the one left in the network
 
 		// if more than one utility node... SUM !
 
 
 		List<ProbNode> utilityProbNodes = net.getProbNodes(NodeType.UTILITY);
-		List<TablePotential> utilityProbNodesTablePotentials = new ArrayList<TablePotential>();
+		List<TablePotential> utilityProbNodesTablePotentials = new ArrayList<>();
 
 		for (ProbNode utilityProbNode : utilityProbNodes ) {
 			try {
@@ -1014,7 +1029,7 @@ public class ArcReversal extends InferenceAlgorithm {
 			variableEliminationOrder = variableEliminationOrder.substring(0, variableEliminationOrder.length() - 1);
 			acConfiguration.setVariableInferenceOrder(this.probNet.getName(),inferenceAlgorithmID,variableEliminationOrder);
 		}
-		
+
 		return individualProbabilities;
 
 	}
@@ -1022,7 +1037,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	private List<Node> getUtilityProbNodesConditionalPredecessors (ProbNet probNet) {
 		List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);
-		List<Node> utilityProbNodesCP = new ArrayList<Node>();
+		List<Node> utilityProbNodesCP = new ArrayList<>();
 
 		for (ProbNode utilityProbNode : utilityProbNodes) {
 			utilityProbNodesCP.addAll(utilityProbNode.getNode().getParents());
@@ -1032,7 +1047,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 	private List<Node> getUtilityProbNodeConditionalPredecessors (ProbNet probNet, ProbNode utilityProbNode) {
 		//List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);
-		List<Node> utilityProbNodeCP = new ArrayList<Node>();
+		List<Node> utilityProbNodeCP = new ArrayList<>();
 
 		utilityProbNodeCP.addAll(utilityProbNode.getNode().getParents());
 
@@ -1064,48 +1079,94 @@ public class ArcReversal extends InferenceAlgorithm {
 		int upperBound = 0;
 		int randomPosition;
 
-		// We create an iterator on the conditional predecessors
-		////Iterator<Node> utilityProbNodesConditionalPredecessorsIterator = utilityProbNodesConditionalPredecessors.iterator();
+		int posType = 0;
+		if (variableInferenceEliminationOrder != null) {
+			node = checkVariableInferenceEliminationOrder(probNet,posType);
+		}
+		else {
+			// We create an iterator on the conditional predecessors
+			////Iterator<Node> utilityProbNodesConditionalPredecessorsIterator = utilityProbNodesConditionalPredecessors.iterator();
 
-		// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
-		//// while (utilityProbNodesConditionalPredecessorsIterator.hasNext() && !nodeFound) {
+			// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
+			//// while (utilityProbNodesConditionalPredecessorsIterator.hasNext() && !nodeFound) {
 
-		// The conditional predecessors are iterated *randomly*, if the kind of node that is being looked for is not found
-		while (!utilityProbNodesConditionalPredecessors.isEmpty() && !nodeFound) {
-			////auxNode = utilityProbNodesConditionalPredecessorsIterator.next();
+			// The conditional predecessors are iterated *randomly*, if the kind of node that is being looked for is not found
+			while (!utilityProbNodesConditionalPredecessors.isEmpty() && !nodeFound) {
+				////auxNode = utilityProbNodesConditionalPredecessorsIterator.next();
 
-			// The access to the nodes is made randomly. In order to achieve this,
-			// a position to be visited is calculated randomy.
-			upperBound = utilityProbNodesConditionalPredecessors.size() - 1;
-			randomPosition = getIntegerInRange(lowerBound,upperBound);
-			auxNode = utilityProbNodesConditionalPredecessors.get(randomPosition);
+				// The access to the nodes is made randomly. In order to achieve this,
+				// a position to be visited is calculated randomy.
+				upperBound = utilityProbNodesConditionalPredecessors.size() - 1;
+				randomPosition = getIntegerInRange(lowerBound,upperBound);
+				auxNode = utilityProbNodesConditionalPredecessors.get(randomPosition);
 
-			// The auxiliary node is a chance node and a conditional predecessor (direct predecessor) 
-			// of a value node
-			try {
-				if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE) {
-					// and if it has only one children, this can only be that value node,
-					// so the kind of node that is being looked for is found
-					if (auxNode.getChildren().size() == 1) {
-						nodeFound = true;
+				// The auxiliary node is a chance node and a conditional predecessor (direct predecessor) 
+				// of a value node
+				try {
+					if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE) {
+						// and if it has only one children, this can only be that value node,
+						// so the kind of node that is being looked for is found
+						if (auxNode.getChildren().size() == 1) {
+							nodeFound = true;
+						}
+						// or if all the children are value nodes...
+						if (!nodeFound) {
+							nodeFound = allProbNodesSameType(probNet, auxNode.getChildren(), NodeType.UTILITY);
+						}
+						// if the node has been found, it is stored to be returned
+						if (nodeFound) {
+							node = auxNode;
+						}
 					}
-					// or if all the children are value nodes...
-					if (!nodeFound) {
-						nodeFound = allProbNodesSameType(probNet, auxNode.getChildren(), NodeType.UTILITY);
-					}
-					// if the node has been found, it is stored to be returned
-					if (nodeFound) {
-						node = auxNode;
-					}
+				} catch (ProbNodeNotFoundException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
 				}
+				// the element is removed form the list
+				utilityProbNodesConditionalPredecessors.remove(randomPosition);
+			}
+		}
+		return node;
+	}
+
+	/**
+	 * @param probNet
+	 * @param posType
+	 * @return
+	 */
+	private Node checkVariableInferenceEliminationOrder(ProbNet probNet,
+			int posType) {
+		Node node = null;
+
+		String generalInferenceEliminationOrder[];
+		String particularInferenceEliminationOrder[];
+		String nodeName;
+		String positionType;
+
+		// All the variables are split
+		generalInferenceEliminationOrder = variableInferenceEliminationOrder.split(splitGeneralRegularExpresion);
+		// Only the first one is to be checked
+		particularInferenceEliminationOrder = generalInferenceEliminationOrder[0].split(splitParticularRegularExpresion);
+		// And if the order corresponds to the position in the algorithm
+		nodeName = particularInferenceEliminationOrder[0];
+		positionType = particularInferenceEliminationOrder[1];
+		if (positionType.equals(arPosType[posType])) {
+			try {
+				node = probNet.getProbNode(nodeName).getNode();
+				// delete the variable, as it has been found
+				int firstIndex = variableInferenceEliminationOrder.indexOf(generalRegularExpresion) + 1;
+				if(firstIndex != -1)  {
+					variableInferenceEliminationOrder = variableInferenceEliminationOrder.substring(firstIndex, variableInferenceEliminationOrder.length());		
+				}
+
 			} catch (ProbNodeNotFoundException e) {
 				// TODO Auto-generated catch block
 				e.printStackTrace();
 			}
-			// the element is removed form the list
-			utilityProbNodesConditionalPredecessors.remove(randomPosition);
-		}
+		}	
+
 		return node;
+
 	}
 
 	/**
@@ -1128,7 +1189,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		boolean nodeFound = false;
 		boolean removable = false;
 
-		List<Node> informationalPredecessorAndDecisionNode = new ArrayList<Node>(); 
+		List<Node> informationalPredecessorAndDecisionNode = new ArrayList<>();
 
 		List<ProbNode> utilityProbNodes = probNet.getProbNodes(NodeType.UTILITY);
 
@@ -1139,122 +1200,128 @@ public class ArcReversal extends InferenceAlgorithm {
 		int predeccessorUpperBound = 0;
 		int predeccessorRandomPosition;
 
-		////Iterator<ProbNode> utilityProbNodesIterator = utilityProbNodes.iterator();
+		int posType = 1;
 
-		//TODO: check what happens with multiple utility nodes. Isolation between them?
-		// Taken from Tatman1990
-		// Although it requires all the value nodes to be non negative...
-		// See theorems 4 and 5
-		// If a value node is the only succesor, max.
+		if (variableInferenceEliminationOrder != null) {
+			node = checkVariableInferenceEliminationOrder(probNet,posType);
+		}
 
-		// Check Lemma 3 !!!
+		else {
+			////Iterator<ProbNode> utilityProbNodesIterator = utilityProbNodes.iterator();
 
-		// if more than one, sum and max (after checking other constraints -> review)
+			//TODO: check what happens with multiple utility nodes. Isolation between them?
+			// Taken from Tatman1990
+			// Although it requires all the value nodes to be non negative...
+			// See theorems 4 and 5
+			// If a value node is the only succesor, max.
 
-		// The utility nodes are iterated, if the kind of node that is being looked for is not found
-		//// while (utilityProbNodesIterator.hasNext() && !nodeFound) {
+			// Check Lemma 3 !!!
 
-		// The utility nodes are iterated *randomly*, if the kind of node that is being looked for is not found
-		while (!utilityProbNodes.isEmpty() && !nodeFound) {
+			// if more than one, sum and max (after checking other constraints -> review)
 
-			////auxUtilityNode = utilityProbNodesIterator.next();
+			// The utility nodes are iterated, if the kind of node that is being looked for is not found
+			//// while (utilityProbNodesIterator.hasNext() && !nodeFound) {
 
-			// The access to the nodes is made randomly. In order to achieve this,
-			// a position to be visited is calculated randomy.
-			upperBound = utilityProbNodes.size() - 1;
-			randomPosition = getIntegerInRange(lowerBound,upperBound);
-			auxUtilityNode = utilityProbNodes.get(randomPosition);
+			// The utility nodes are iterated *randomly*, if the kind of node that is being looked for is not found
+			while (!utilityProbNodes.isEmpty() && !nodeFound) {
 
-			// We fetch all the conditional predecessors of a utility probNode
-			List<Node> utilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, auxUtilityNode);	
+				////auxUtilityNode = utilityProbNodesIterator.next();
 
+				// The access to the nodes is made randomly. In order to achieve this,
+				// a position to be visited is calculated randomy.
+				upperBound = utilityProbNodes.size() - 1;
+				randomPosition = getIntegerInRange(lowerBound,upperBound);
+				auxUtilityNode = utilityProbNodes.get(randomPosition);
 
-			List<Node> auxUtilityProbNodeConditionalPredecessors = new ArrayList<Node>();
-			List<Node> aux2UtilityProbNodeConditionalPredecessors = new ArrayList<Node>();
-			// We create an iterator on the conditional predecessor of that utility node
-			////Iterator<Node> utilityProbNodeConditionalPredecesorsIterator = utilityProbNodeConditionalPredecessors.iterator();
-
-			// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
-			////while (utilityProbNodeConditionalPredecesorsIterator.hasNext() && !nodeFound) {
-			
-			auxUtilityProbNodeConditionalPredecessors = new ArrayList<Node>(utilityProbNodeConditionalPredecessors);
-			
-			while (!utilityProbNodeConditionalPredecessors.isEmpty() && !nodeFound) {	
-
-				// To access them randomly, we get the upper bound, the upper possible position
-				predeccessorUpperBound = utilityProbNodeConditionalPredecessors.size() - 1;
-				// get the random position
-				predeccessorRandomPosition = getIntegerInRange(predeccessorLowerBound,predeccessorUpperBound);
-				////auxNode = utilityProbNodeConditionalPredecesorsIterator.next();
-				auxNode = utilityProbNodeConditionalPredecessors.get(predeccessorRandomPosition);
-
-				try {
-					// If the auxiliary node is a decision node 
-					// and the conditional predecessors of the utility node are a proper subset (or subset?) of
-					// its informational predecessors (its direct predecessors, so its parents)
-					// and the node itself,  
-					// the kind of node that is being looked for is found
-					if (probNet.getProbNode(auxNode).getNodeType() == NodeType.DECISION) {
-						// in each iteration, the informational predecessors of the decision node 
-						// must be clear
-						informationalPredecessorAndDecisionNode.clear();
-						informationalPredecessorAndDecisionNode.addAll(auxNode.getParents());
-						informationalPredecessorAndDecisionNode.add(auxNode);
+				// We fetch all the conditional predecessors of a utility probNode
+				List<Node> utilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, auxUtilityNode);	
 
 
-						// If the utility node has siblings and this are utility nodes, the informational predeccesors of them are neccesary too
-						if (auxNode.getChildren().size() > 1) {
-							for (Node auxNodeChildren : auxNode.getChildren()) {
-								try {
-									if (probNet.getProbNode(auxNodeChildren).getNodeType() == NodeType.UTILITY &&
-											probNet.getProbNode(auxNodeChildren).getName().compareTo(auxUtilityNode.getName()) != 0) {
-										aux2UtilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, probNet.getProbNode(auxNodeChildren));
-										aux2UtilityProbNodeConditionalPredecessors.removeAll(auxUtilityProbNodeConditionalPredecessors);
-										auxUtilityProbNodeConditionalPredecessors.addAll(aux2UtilityProbNodeConditionalPredecessors);
+				List<Node> auxUtilityProbNodeConditionalPredecessors = new ArrayList<>();
+				List<Node> aux2UtilityProbNodeConditionalPredecessors = new ArrayList<>();
+				// We create an iterator on the conditional predecessor of that utility node
+				////Iterator<Node> utilityProbNodeConditionalPredecesorsIterator = utilityProbNodeConditionalPredecessors.iterator();
+
+				// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
+				////while (utilityProbNodeConditionalPredecesorsIterator.hasNext() && !nodeFound) {
+
+				auxUtilityProbNodeConditionalPredecessors = new ArrayList<>(utilityProbNodeConditionalPredecessors);
+
+				while (!utilityProbNodeConditionalPredecessors.isEmpty() && !nodeFound) {	
+
+					// To access them randomly, we get the upper bound, the upper possible position
+					predeccessorUpperBound = utilityProbNodeConditionalPredecessors.size() - 1;
+					// get the random position
+					predeccessorRandomPosition = getIntegerInRange(predeccessorLowerBound,predeccessorUpperBound);
+					////auxNode = utilityProbNodeConditionalPredecesorsIterator.next();
+					auxNode = utilityProbNodeConditionalPredecessors.get(predeccessorRandomPosition);
+
+					try {
+						// If the auxiliary node is a decision node 
+						// and the conditional predecessors of the utility node are a proper subset (or subset?) of
+						// its informational predecessors (its direct predecessors, so its parents)
+						// and the node itself,  
+						// the kind of node that is being looked for is found
+						if (probNet.getProbNode(auxNode).getNodeType() == NodeType.DECISION) {
+							// in each iteration, the informational predecessors of the decision node 
+							// must be clear
+							
+							// ??? getInformationalPredecessors from VariableElimination !
+							
+							informationalPredecessorAndDecisionNode.clear();
+							informationalPredecessorAndDecisionNode.addAll(auxNode.getParents());
+							informationalPredecessorAndDecisionNode.add(auxNode);
+
+
+							// If the utility node has siblings and this are utility nodes, the informational predeccesors of them are neccesary too
+							if (auxNode.getChildren().size() > 1) {
+								for (Node auxNodeChildren : auxNode.getChildren()) {
+									try {
+										if (probNet.getProbNode(auxNodeChildren).getNodeType() == NodeType.UTILITY &&
+												probNet.getProbNode(auxNodeChildren).getName().compareTo(auxUtilityNode.getName()) != 0) {
+											aux2UtilityProbNodeConditionalPredecessors = getUtilityProbNodeConditionalPredecessors(probNet, probNet.getProbNode(auxNodeChildren));
+											aux2UtilityProbNodeConditionalPredecessors.removeAll(auxUtilityProbNodeConditionalPredecessors);
+											auxUtilityProbNodeConditionalPredecessors.addAll(aux2UtilityProbNodeConditionalPredecessors);
+										}
+									} catch (ProbNodeNotFoundException e) {
+										// TODO Auto-generated catch block
+										e.printStackTrace();
 									}
-								} catch (ProbNodeNotFoundException e) {
-									// TODO Auto-generated catch block
-									e.printStackTrace();
 								}
 							}
-						}
 
-						if (informationalPredecessorAndDecisionNode.containsAll(auxUtilityProbNodeConditionalPredecessors) && 
-								auxUtilityProbNodeConditionalPredecessors.size() <= informationalPredecessorAndDecisionNode.size()) {
-							removable = false;
-							// if the network has only one value node, the node is potentially removable
-							if (this.probNetHasOnlyOneValueNode) {
-								removable = true;
-							}
-							// if this is not the case, then there have to be checked other constraints
-							else {
-								// the decision has only one successor
-								if (auxNode.getChildren().size() == 1) {
+							if (informationalPredecessorAndDecisionNode.containsAll(auxUtilityProbNodeConditionalPredecessors) && 
+									auxUtilityProbNodeConditionalPredecessors.size() <= informationalPredecessorAndDecisionNode.size()) {
+								removable = false;
+								// if the network has only one value node, the node is potentially removable
+								if (this.probNetHasOnlyOneValueNode) {
 									removable = true;
 								}
-								// if it has more than one, if all of them are value nodes... FINISH THIS ELSE BRANCH
+								// if this is not the case, then there have to be checked other constraints
 								else {
-									removable = allProbNodesSameType(probNet, auxNode.getChildren(), NodeType.UTILITY);
+									// the decision has only one successor
+                                    // if it has more than one, if all of them are value nodes... FINISH THIS ELSE BRANCH
+                                    removable = auxNode.getChildren().size() == 1 || allProbNodesSameType(probNet, auxNode.getChildren(), NodeType.UTILITY);
+								}
+								// if the node is removable...
+								if (removable) {
+									nodeFound = true;
+									node = auxNode;
 								}
 							}
-							// if the node is removable...
-							if (removable) {
-								nodeFound = true;
-								node = auxNode;
-							}
 						}
+					} catch (ProbNodeNotFoundException e) {
+						// TODO Auto-generated catch block
+						e.printStackTrace();
 					}
-				} catch (ProbNodeNotFoundException e) {
-					// TODO Auto-generated catch block
-					e.printStackTrace();
+					// if not, the element is deleted from the list
+					utilityProbNodeConditionalPredecessors.remove(predeccessorRandomPosition);
 				}
-				// if not, the element is deleted from the list
-				utilityProbNodeConditionalPredecessors.remove(predeccessorRandomPosition);
+				// the element is removed, if the node has not been found
+				utilityProbNodes.remove(randomPosition);
+
+
 			}
-			// the element is removed, if the node has not been found
-			utilityProbNodes.remove(randomPosition);
-
-
 		}
 		// the result (a node found or null) is returned
 		return node;
@@ -1283,45 +1350,56 @@ public class ArcReversal extends InferenceAlgorithm {
 		int upperBound = 0;
 		int randomPosition;
 
-		// We create an iterator on the conditional predecessors
-		////Iterator<Node> utilityProbNodesConditionalPredecessorsIterator = utilityProbNodesConditionalPredecessors.iterator();
 
-		// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
-		////while (utilityProbNodesConditionalPredecessorsIterator.hasNext() && !nodeFound) {
-		while (!utilityProbNodesConditionalPredecessors.isEmpty() && !nodeFound) {
+		int posType = 2;
 
-			// If the auxiliary node is a chance node and a conditional predecessor 
-			// and among its children, there are no decision node,
-			// then the kind of node that is being looked for is found
 
-			////auxNode = utilityProbNodesConditionalPredecessorsIterator.next();
+		if (variableInferenceEliminationOrder != null) {
+			node = checkVariableInferenceEliminationOrder(probNet,posType);
+		}
 
-			// The access to the nodes is made randomly. In order to achieve this,
-			// a position to be visited is calculated randomly.
-			upperBound = utilityProbNodesConditionalPredecessors.size() - 1;
-			randomPosition = getIntegerInRange(lowerBound,upperBound);
-			auxNode = utilityProbNodesConditionalPredecessors.get(randomPosition);
+		else {
 
-			try {
-				if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE) {
-					auxNodeChildrenIterator = auxNode.getChildren().iterator();
-					allAuxNodeChildrenNoDecisionNodes = true;
-					while (auxNodeChildrenIterator.hasNext() && allAuxNodeChildrenNoDecisionNodes) {
-						if (probNet.getProbNode(auxNodeChildrenIterator.next()).getNodeType() == NodeType.DECISION) {
-							allAuxNodeChildrenNoDecisionNodes = false;
+			// We create an iterator on the conditional predecessors
+			////Iterator<Node> utilityProbNodesConditionalPredecessorsIterator = utilityProbNodesConditionalPredecessors.iterator();
+
+			// The conditional predecessors are iterated, if the kind of node that is being looked for is not found
+			////while (utilityProbNodesConditionalPredecessorsIterator.hasNext() && !nodeFound) {
+			while (!utilityProbNodesConditionalPredecessors.isEmpty() && !nodeFound) {
+
+				// If the auxiliary node is a chance node and a conditional predecessor 
+				// and among its children, there are no decision node,
+				// then the kind of node that is being looked for is found
+
+				////auxNode = utilityProbNodesConditionalPredecessorsIterator.next();
+
+				// The access to the nodes is made randomly. In order to achieve this,
+				// a position to be visited is calculated randomly.
+				upperBound = utilityProbNodesConditionalPredecessors.size() - 1;
+				randomPosition = getIntegerInRange(lowerBound,upperBound);
+				auxNode = utilityProbNodesConditionalPredecessors.get(randomPosition);
+
+				try {
+					if (probNet.getProbNode(auxNode).getNodeType() == NodeType.CHANCE) {
+						auxNodeChildrenIterator = auxNode.getChildren().iterator();
+						allAuxNodeChildrenNoDecisionNodes = true;
+						while (auxNodeChildrenIterator.hasNext() && allAuxNodeChildrenNoDecisionNodes) {
+							if (probNet.getProbNode(auxNodeChildrenIterator.next()).getNodeType() == NodeType.DECISION) {
+								allAuxNodeChildrenNoDecisionNodes = false;
+							}
+						}
+						if (allAuxNodeChildrenNoDecisionNodes) {
+							nodeFound = true;
+							node = auxNode;
 						}
 					}
-					if (allAuxNodeChildrenNoDecisionNodes) {
-						nodeFound = true;
-						node = auxNode;
-					}
+				} catch (ProbNodeNotFoundException e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
 				}
-			} catch (ProbNodeNotFoundException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
+				// the element is removed form the list
+				utilityProbNodesConditionalPredecessors.remove(randomPosition);	
 			}
-			// the element is removed form the list
-			utilityProbNodesConditionalPredecessors.remove(randomPosition);	
 		}
 		// the result (a node found or null) is returned
 		return node;

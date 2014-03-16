@@ -60,13 +60,14 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 	protected List<Potential> childsOldPotentials;    
 
 	// In case of undo, this list will keep the links created so they can be deleted
-	protected List<Link> undoLinks = new ArrayList<Link>();
+	protected final List<Link> undoLinks = new ArrayList<Link>();
 
 	// Constructor
 	/** @param probNet <code>ProbNet</code>
 	 * @param variable1 <code>Variable</code>
 	 * @param variable2 <code>Variable</code>
-	 * @param isDirected <code>boolean</code> */
+	  */
+    //* @param isDirected <code>boolean</code>
 	public CReverseArcAREdit (ProbNet probNet,
 			Variable variable1,
 			Variable variable2)
@@ -185,7 +186,10 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 			x.setPotentials(parentsOldPotentials);
 			// The potentials of Y are restored to the original ones
 			y.setPotentials(childsOldPotentials);
-		} catch (Exception exc){}
+		}
+        catch (Exception exc) {
+            exc.printStackTrace();
+        }
 	}
 
 	/** Method to compare two InvertLinkEdits comparing the names of
