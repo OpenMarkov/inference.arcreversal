@@ -13,10 +13,9 @@ import org.openmarkov.core.action.BaseLinkEdit;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.model.graph.Link;
-import org.openmarkov.core.model.graph.Node;
+import org.openmarkov.core.model.network.Node;
 //import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
@@ -50,9 +49,9 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 public class CReverseArcAREdit extends BaseLinkEdit {
 
 	// x (parent) node
-	protected ProbNode x; 
+	protected Node x;
 	// y (child) node
-	protected ProbNode y; 
+	protected Node y;
 
 	// Parent node's old potentials    
 	protected List<Potential> parentsOldPotentials;    
@@ -75,16 +74,9 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 	{
 		// It will always be directed
 		super (probNet, variable1, variable2, true);
-		try
-		{
-			x = probNet.getProbNode (variable1.getName());
-			y = probNet.getProbNode (variable2.getName());
-		}
-		catch (ProbNodeNotFoundException e)
-		{
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}      
+		x = probNet.getNode (variable1);
+		y = probNet.getNode (variable2);
+
 	}
 
 	// Methods
@@ -93,9 +85,9 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 	public void doEdit() throws DoEditException {
 
 		// The parents of x are retrieved
-		List<Node> xParents = x.getNode().getParents();
+		List<Node> xParents = x.getParents();
 		// The parents of y are retrieved
-		List<Node> yParents = y.getNode().getParents();
+		List<Node> yParents = y.getParents();
 		// The nodes will share their parents
 		List<Node> newParents;
 
@@ -117,7 +109,7 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		// The new links are created 
 		for (Node newParent : newParents) {
 			// creating the Link is creating a Link in the node and thus in the graph
-			undoLinks.add(new Link(newParent, y.getNode(), true));
+			undoLinks.add(new Link(newParent, y, true));
 			//probNet.addLink(probNet.getProbNode(newParent), y, true);
 		}
 
@@ -127,16 +119,16 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		// and weren't already parents of i
 		newParents.removeAll(xParents);
 		// excluding also the i node itself
-		newParents.remove(x.getNode());
+		newParents.remove(x);
 
 		// The new links are created
 		for (Node newParent : newParents) {
 			// creating the Link is creating a Link in the node and thus in the graph
-			undoLinks.add(new Link(newParent, x.getNode(), true));
+			undoLinks.add(new Link(newParent, x, true));
 			//probNet.addLink(probNet.getProbNode(newParent), x, true);
 		}
 
-		List<TablePotential> xyPotentials = new ArrayList<TablePotential>();
+		List<TablePotential> xyPotentials = new ArrayList<>();
 
 		parentsOldPotentials = x.getPotentials();
 		childsOldPotentials = y.getPotentials();
@@ -179,8 +171,8 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 			// Re-create link X -> Y
 			probNet.addLink(variable1, variable2, isDirected);
 			// Delete the links created when the nodes shared their fathers
-			for (Link undoLink : undoLinks) {
-				probNet.removeLink(probNet.getProbNode(undoLink.getNode1()), probNet.getProbNode(undoLink.getNode2()), true);
+			for (Link<Node> undoLink : undoLinks) {
+				probNet.removeLink(undoLink.getNode1(), undoLink.getNode2(), true);
 			}
 			// The potentials of X are restored to the original ones
 			x.setPotentials(parentsOldPotentials);

@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.openmarkov</groupId>
 	<artifactId>org.openmarkov.inference.arcReversal</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>0.1.5-SNAPSHOT</version>
 	<name>org.openmarkov.inference.arcReversal</name>
 	<description>Arc reversal algorithm</description>
 
@@ -56,13 +56,13 @@
 		<dependency>
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.core</artifactId>
-			<version>0.1.4-SNAPSHOT</version>
+			<version>0.1.5-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.core</artifactId>
-			<version>0.1.4-SNAPSHOT</version>
+			<version>0.1.5-SNAPSHOT</version>
 			<type>test-jar</type>
 		</dependency>
 
@@ -81,7 +81,7 @@
 		<dependency>
 			<groupId>es.uned.cisiad.artaso</groupId>
 			<artifactId>es.uned.cisiad.artaso.tfm.algorithmsComparison.tools</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
+			<version>0.1.5-SNAPSHOT</version>
 		</dependency>
 		
 	</dependencies>

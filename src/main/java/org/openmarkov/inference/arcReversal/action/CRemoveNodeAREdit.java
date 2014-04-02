@@ -24,10 +24,9 @@ import org.openmarkov.core.exception.WrongCriterionException;
 //import org.openmarkov.core.gui.graphic.VisualState;
 //import org.openmarkov.core.exception.IncompatibleEvidenceException;
 //import org.openmarkov.core.exception.PotentialOperationException;
-import org.openmarkov.core.model.graph.Node;
+import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNode;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.PotentialRole;
@@ -184,7 +183,7 @@ implements UsesVariable {
 	public CRemoveNodeAREdit(ProbNet probNet, List<TablePotential> constantPotentials, Variable variableToDelete, ArcReversal arcReversal, Class class1,boolean isLastVariable) {
 		super(probNet);
 		variable = variableToDelete;
-		nodeType = probNet.getProbNode(variable).getNodeType();
+		nodeType = probNet.getNode(variable).getNodeType();
 		logger= Logger.getLogger(class1);
 		this.isLastVariable = isLastVariable;
 		deleteUtilityVariables = false;
@@ -211,9 +210,9 @@ implements UsesVariable {
 
 		newPotentials = new PotentialsAfterElimination();
 
-		ProbNode probNode = probNet.getProbNode(variable);
+		Node node = probNet.getNode(variable);
 
-		Node node = probNode.getNode();
+		//Node node = probNode;
 
 		// gets neighbors of this node
 		parents = node.getParents();
@@ -267,8 +266,8 @@ implements UsesVariable {
 			for (Node node2 : siblings) {
 				if ((node1 != node2) && (!node1.isSibling(node2))) {
 					addEdit(new AddLinkEdit(probNet, 
-							((ProbNode)node1.getObject()).getVariable(), 
-							((ProbNode)node2.getObject()).getVariable(), false, false));
+							node1.getVariable(),
+							node2.getVariable(), false, false));
 				}
 			}
 		}
@@ -276,19 +275,19 @@ implements UsesVariable {
 		// remove links between probNode and its parents, children and siblings
 		for (Node parent : parents) {
 			addEdit(new RemoveLinkEdit(probNet, 
-					((ProbNode)parent.getObject()).getVariable(), 
-					probNode.getVariable(), true, false));
+					parent.getVariable(),
+					node.getVariable(), true, false));
 		}
 
 		for (Node child : children) {
-			Variable variable = ((ProbNode)child.getObject()).getVariable();
-			addEdit(new RemoveLinkEdit(probNet,	probNode.getVariable(), variable, true, false));
+			Variable variable = child.getVariable();
+			addEdit(new RemoveLinkEdit(probNet,	node.getVariable(), variable, true, false));
 		}
 
 		for (Node sibling : siblings) {
 			addEdit(new RemoveLinkEdit(probNet, 
-					((ProbNode)sibling.getObject()).getVariable(), 
-					probNode.getVariable(), false, false));
+					sibling.getVariable(),
+					node.getVariable(), false, false));
 		}
 
 		// add edit to remove the variable
