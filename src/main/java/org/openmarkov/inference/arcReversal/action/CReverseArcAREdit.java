@@ -7,19 +7,16 @@
 package org.openmarkov.inference.arcReversal.action;
 
 import java.util.ArrayList;
-//import java.util.Collection;
 import java.util.List;
+
 import org.openmarkov.core.action.BaseLinkEdit;
 import org.openmarkov.core.exception.DoEditException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
 import org.openmarkov.core.model.graph.Link;
 import org.openmarkov.core.model.network.Node;
-//import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
-//import org.openmarkov.core.model.network.potential.UniformPotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 
 /** 
@@ -110,7 +107,7 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		for (Node newParent : newParents) {
 			// creating the Link is creating a Link in the node and thus in the graph
 			undoLinks.add(new Link(newParent, y, true));
-			//probNet.addLink(probNet.getProbNode(newParent), y, true);
+			//probNet.addLink(probNet.getNode(newParent), y, true);
 		}
 
 		// {C(y) \ C(x) \ x}
@@ -125,7 +122,7 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		for (Node newParent : newParents) {
 			// creating the Link is creating a Link in the node and thus in the graph
 			undoLinks.add(new Link(newParent, x, true));
-			//probNet.addLink(probNet.getProbNode(newParent), x, true);
+			//probNet.addLink(probNet.getNode(newParent), x, true);
 		}
 
 		List<TablePotential> xyPotentials = new ArrayList<>();

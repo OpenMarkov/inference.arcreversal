@@ -22,7 +22,7 @@ import org.openmarkov.core.exception.IncompatibleEvidenceException;
 import org.openmarkov.core.exception.NonProjectablePotentialException;
 import org.openmarkov.core.exception.NotEvaluableNetworkException;
 import org.openmarkov.core.exception.ParserException;
-import org.openmarkov.core.exception.ProbNodeNotFoundException;
+import org.openmarkov.core.exception.NodeNotFoundException;
 import org.openmarkov.core.exception.UnexpectedInferenceException;
 import org.openmarkov.core.exception.WrongCriterionException;
 import org.openmarkov.core.inference.InferenceAlgorithm;
@@ -59,7 +59,7 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 	 * @throws ParserException
 	 * @throws IOException
 	 * @throws FileNotFoundException
-	 * @throws ProbNodeNotFoundException
+	 * @throws NodeNotFoundException
 	 * @throws ConstraintViolationException
 	 * @throws NotEvaluableNetworkException
  * @throws UnexpectedInferenceException 
@@ -68,7 +68,7 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 	@Test
 	public void testImposePoliciesIDDiagnosisProblem()
 			throws FileNotFoundException,
-			IOException, ParserException, ProbNodeNotFoundException,
+			IOException, ParserException, NodeNotFoundException,
 			ConstraintViolationException, NotEvaluableNetworkException {
 		ProbNet network;
 		
@@ -86,7 +86,7 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 	}
 		
 	
-	private void addUniformPolicy(ProbNet network, String nameDecision) throws ProbNodeNotFoundException {
+	private void addUniformPolicy(ProbNet network, String nameDecision) throws NodeNotFoundException {
 		ArrayList<Variable> variables;
 		Potential potentialD;
 		
@@ -164,7 +164,7 @@ public class ArcReversalTests extends InferenceAlgorithmTests {
 		Variable D = null;
 		try {
 			D = network.getVariable("D");
-		} catch (ProbNodeNotFoundException e) {
+		} catch (NodeNotFoundException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}

@@ -18,25 +18,14 @@ import org.openmarkov.core.action.RemoveLinkEdit;
 import org.openmarkov.core.action.RemoveNodeEdit;
 import org.openmarkov.core.action.RemovePotentialEdit;
 import org.openmarkov.core.action.UsesVariable;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.WrongCriterionException;
-//import org.openmarkov.core.gui.graphic.FSVariableBox;
-//import org.openmarkov.core.gui.graphic.VisualState;
-//import org.openmarkov.core.exception.IncompatibleEvidenceException;
-//import org.openmarkov.core.exception.PotentialOperationException;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
-import org.openmarkov.core.model.network.potential.PotentialRole;
-import org.openmarkov.core.model.network.potential.SumPotential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
-//import org.openmarkov.core.model.network.potential.operation.PotentialOperations;
 import org.openmarkov.inference.arcReversal.ArcReversal;
-//import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
-//import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
 
 
 
@@ -212,7 +201,7 @@ implements UsesVariable {
 
 		Node node = probNet.getNode(variable);
 
-		//Node node = probNode;
+		//Node node = node;
 
 		// gets neighbors of this node
 		parents = node.getParents();
@@ -240,7 +229,7 @@ implements UsesVariable {
 		// @ 17/08/2013
 		// @ 18/08/2013 Return to previous approach
 		
-		//if (probNet.getProbNode(variable).getNodeType() != NodeType.DECISION) {
+		//if (probNet.getNode(variable).getNodeType() != NodeType.DECISION) {
 			for (Potential auxPot:utilityPotentialsVariable){
 				potentialsContainingVariable.add((TablePotential) auxPot);
 			}
@@ -272,7 +261,7 @@ implements UsesVariable {
 			}
 		}
 
-		// remove links between probNode and its parents, children and siblings
+		// remove links between node and its parents, children and siblings
 		for (Node parent : parents) {
 			addEdit(new RemoveLinkEdit(probNet, 
 					parent.getVariable(),
@@ -366,7 +355,7 @@ implements UsesVariable {
 		/*
 		List<Potential> potentialsVariable = new ArrayList<Potential>();
 
-        for (ProbNode node : probNet.getProbNodes(NodeType.UTILITY)) {
+        for (Node node : probNet.getNodes(NodeType.UTILITY)) {
             List<Potential> potentialsNode = node.getPotentials();
             for (Potential potential : potentialsNode) {
                 //List<Variable> variables = potential.getVariables();
@@ -384,8 +373,8 @@ implements UsesVariable {
 
 		ArrayList<Variable> arrayList = new ArrayList<Variable>();
 
-		for (ProbNode probNode : probNet.getProbNodes(NodeType.UTILITY)) {
-			arrayList.add(probNode.getVariable());
+		for (Node node : probNet.getNodes(NodeType.UTILITY)) {
+			arrayList.add(node.getVariable());
 		}
 
 
