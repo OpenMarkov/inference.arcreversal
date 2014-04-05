@@ -15,14 +15,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-import org.openmarkov.core.exception.DoEditException;
-import org.openmarkov.core.exception.IncompatibleEvidenceException;
-import org.openmarkov.core.exception.InvalidStateException;
-import org.openmarkov.core.exception.NodeNotFoundException;
-import org.openmarkov.core.exception.NonProjectablePotentialException;
-import org.openmarkov.core.exception.NotEvaluableNetworkException;
-import org.openmarkov.core.exception.UnexpectedInferenceException;
-import org.openmarkov.core.exception.WrongCriterionException;
+import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.network.EvidenceCase;
@@ -109,7 +102,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		try {
 			probNet = probNet.copy();
 			pNESupport = this.probNet.getPNESupport();
-			probNetHasOnlyOneValueNode = this.probNet.getNodes(NodeType.UTILITY).size()==1;
+			probNetHasOnlyOneValueNode = this.probNet.getProbNodes(NodeType.UTILITY).size()==1;
 			setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
 			setConditioningVariables(new ArrayList<Variable>());
 			// initialize variables to get the time and space used by the algorithm during the inference
@@ -267,7 +260,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		// (2) the value node, if present, has no successors, and
 		// This constraint is fulfilled by the ProbNet, isn't it?
-		Iterator<Node> upnIterator = probNet.getNodes(NodeType.UTILITY).iterator();
+		Iterator<Node> upnIterator = probNet.getProbNodes(NodeType.UTILITY).iterator();
 
 		while (upnIterator.hasNext() && isApplicable) {
 			isApplicable = (upnIterator.next().getChildren().size() == 0);
@@ -974,13 +967,11 @@ public class ArcReversal extends InferenceAlgorithm {
 				// The network has changed, so the conditional predecessor of the utility nodes are updated
 				utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(net);
 			}
-		}
-		catch (NodeNotFoundException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}	
+		} catch (ProbNodeNotFoundException e) {
+            e.printStackTrace();
+        }
 
-		////System.out.print(variableEliminationOrder);
+        ////System.out.print(variableEliminationOrder);
 		////System.out.println("===========");
 
 		// Finally, the utility node(s) is/are the one left in the network
@@ -988,7 +979,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		// if more than one utility node... SUM !
 
 
-		List<Node> utilityNodes = net.getNodes(NodeType.UTILITY);
+		List<Node> utilityNodes = net.getProbNodes(NodeType.UTILITY);
 		List<TablePotential> utilityNodesTablePotentials = new ArrayList<>();
 
 		for (Node utilityNode : utilityNodes ) {
@@ -1024,7 +1015,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 
 	private List<Node> getUtilityNodesConditionalPredecessors (ProbNet probNet) {
-		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
+		List<Node> utilityNodes = probNet.getProbNodes(NodeType.UTILITY);
 		List<Node> utilityNodesCP = new ArrayList<>();
 
 		for (Node utilityNode : utilityNodes) {
@@ -1147,12 +1138,10 @@ public class ArcReversal extends InferenceAlgorithm {
 				if(firstIndex != -1)  {
 					variableInferenceEliminationOrder = variableInferenceEliminationOrder.substring(firstIndex, variableInferenceEliminationOrder.length());		
 				}
-
-			} catch (NodeNotFoundException e) {
-				// TODO Auto-generated catch block
-				e.printStackTrace();
-			}
-		}	
+			} catch (ProbNodeNotFoundException e) {
+                e.printStackTrace();
+            }
+        }
 
 		return node;
 
@@ -1180,7 +1169,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		List<Node> informationalPredecessorAndDecisionNode = new ArrayList<>();
 
-		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
+		List<Node> utilityNodes = probNet.getProbNodes(NodeType.UTILITY);
 
 		int lowerBound = 0;
 		int upperBound = 0;
