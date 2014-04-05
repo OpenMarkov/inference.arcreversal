@@ -102,7 +102,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		try {
 			probNet = probNet.copy();
 			pNESupport = this.probNet.getPNESupport();
-			probNetHasOnlyOneValueNode = this.probNet.getProbNodes(NodeType.UTILITY).size()==1;
+			probNetHasOnlyOneValueNode = this.probNet.getNodes(NodeType.UTILITY).size()==1;
 			setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
 			setConditioningVariables(new ArrayList<Variable>());
 			// initialize variables to get the time and space used by the algorithm during the inference
@@ -260,7 +260,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		// (2) the value node, if present, has no successors, and
 		// This constraint is fulfilled by the ProbNet, isn't it?
-		Iterator<Node> upnIterator = probNet.getProbNodes(NodeType.UTILITY).iterator();
+		Iterator<Node> upnIterator = probNet.getNodes(NodeType.UTILITY).iterator();
 
 		while (upnIterator.hasNext() && isApplicable) {
 			isApplicable = (upnIterator.next().getChildren().size() == 0);
@@ -967,7 +967,7 @@ public class ArcReversal extends InferenceAlgorithm {
 				// The network has changed, so the conditional predecessor of the utility nodes are updated
 				utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(net);
 			}
-		} catch (ProbNodeNotFoundException e) {
+		} catch (NodeNotFoundException e) {
             e.printStackTrace();
         }
 
@@ -979,7 +979,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		// if more than one utility node... SUM !
 
 
-		List<Node> utilityNodes = net.getProbNodes(NodeType.UTILITY);
+		List<Node> utilityNodes = net.getNodes(NodeType.UTILITY);
 		List<TablePotential> utilityNodesTablePotentials = new ArrayList<>();
 
 		for (Node utilityNode : utilityNodes ) {
@@ -1015,7 +1015,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 
 	private List<Node> getUtilityNodesConditionalPredecessors (ProbNet probNet) {
-		List<Node> utilityNodes = probNet.getProbNodes(NodeType.UTILITY);
+		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
 		List<Node> utilityNodesCP = new ArrayList<>();
 
 		for (Node utilityNode : utilityNodes) {
@@ -1138,7 +1138,7 @@ public class ArcReversal extends InferenceAlgorithm {
 				if(firstIndex != -1)  {
 					variableInferenceEliminationOrder = variableInferenceEliminationOrder.substring(firstIndex, variableInferenceEliminationOrder.length());		
 				}
-			} catch (ProbNodeNotFoundException e) {
+			} catch (NodeNotFoundException e) {
                 e.printStackTrace();
             }
         }
@@ -1169,7 +1169,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		List<Node> informationalPredecessorAndDecisionNode = new ArrayList<>();
 
-		List<Node> utilityNodes = probNet.getProbNodes(NodeType.UTILITY);
+		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
 
 		int lowerBound = 0;
 		int upperBound = 0;
