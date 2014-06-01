@@ -6,18 +6,8 @@
 
 package org.openmarkov.inference.arcReversal.action;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 import org.apache.log4j.Logger;
-import org.openmarkov.core.action.AddLinkEdit;
-import org.openmarkov.core.action.AddPotentialEdit;
-import org.openmarkov.core.action.CompoundPNEdit;
-import org.openmarkov.core.action.RemoveLinkEdit;
-import org.openmarkov.core.action.RemoveNodeEdit;
-import org.openmarkov.core.action.RemovePotentialEdit;
-import org.openmarkov.core.action.UsesVariable;
+import org.openmarkov.core.action.*;
 import org.openmarkov.core.model.network.Node;
 import org.openmarkov.core.model.network.NodeType;
 import org.openmarkov.core.model.network.ProbNet;
@@ -26,6 +16,10 @@ import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.arcReversal.ArcReversal;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 
 
@@ -139,6 +133,15 @@ implements UsesVariable {
 			return utilityPotential;
 		}
 
+        public ArrayList<TablePotential> getListOfProbPotentials() {
+            ArrayList<TablePotential> array;
+            array = new ArrayList<>();
+            if (probabilityPotential != null) {
+                array.add(probabilityPotential);
+            }
+            return array;
+        }
+
 		public void setUtilityPotential(TablePotential utilityPotential) {
 			this.utilityPotential.add(utilityPotential);
 		}
@@ -151,7 +154,7 @@ implements UsesVariable {
 			return normalizedProbabilityPotential;
 		}
 
-		/*
+
 		public ArrayList<TablePotential> getListOfProbAndUtilityPotentials(){
 			ArrayList<TablePotential> array;
 			array = new ArrayList<TablePotential>();
@@ -159,11 +162,12 @@ implements UsesVariable {
 				array.add(probabilityPotential);
 			}
 			if (utilityPotential!=null){
-				array.add(utilityPotential);
+                for (TablePotential potential : newPotentials.getUtilityPotential()) {
+                    array.add(potential);
+                }
 			}
 			return array;
 		}
-		 */
 
 	}
 
@@ -188,7 +192,6 @@ implements UsesVariable {
 	@Override
 	/** @return variableToDelete <code>Variable</code> */
 	public Variable getVariable() {
-		// TODO Auto-generated method stub
 		return variable;
 	}
 
@@ -296,25 +299,31 @@ implements UsesVariable {
 		addNewPotentials = false;
 
 		// add edit to add the new potentials
-		addNewPotentials = true;
+		addNewPotentials = !isLastVariable;
 
 		posteriorUtility = newPotentials.utilityPotential;
-
 
 		if (addNewPotentials){
 			// add edit to add the new potentials
 			// But the prob potential no need to add, right???
-			//for (Potential newPotential:newPotentials.getListOfProbAndUtilityPotentials()){
-			//	edits.add(new AddPotentialEdit(probNet, newPotential));
-			//}
+			for (Potential newPotential:newPotentials.getListOfProbPotentials()){
+				edits.add(new AddPotentialEdit(probNet, newPotential));
+/*                if (newPotential.getNumVariables() > 1) {
+                    edits.add(new RemoveLinkEdit(probNet,
+                            newPotential.getVariable(0),
+                            newPotential.getVariable(1), true, false));
+                }*/
+			}
 
 			// When a decision node with an already imposed policy is being removed, the utility potential is null
-			if (newPotentials.getUtilityPotential() != null) {
-				for (Potential potential : newPotentials.getUtilityPotential()) {
-					edits.add(new AddPotentialEdit(probNet, potential));
-				}
-			}
 		}
+
+        if (newPotentials.getUtilityPotential() != null) {
+            for (Potential potential : newPotentials.getUtilityPotential()) {
+                edits.add(new AddPotentialEdit(probNet, potential));
+            }
+        }
+
 	}
 
 
@@ -333,7 +342,7 @@ implements UsesVariable {
 		boolean utilitiesDependOnVariable;
 		boolean isUnityNewMarginalizedProbPotential;
 		TablePotential newMarginalizedProbPotential;
-		TablePotential joinProb;
+		TablePotential jointProb;
 
 
 		newPotentials = new PotentialsAfterElimination();
@@ -392,17 +401,17 @@ implements UsesVariable {
 		utilitiesDependOnVariable = utilityPotential!=null;
 		newMarginalizedProbPotential = null;
 
-		joinProb = null;
+		jointProb = null;
 		isUnityNewMarginalizedProbPotential = true;
 
 
-		joinProb = DiscretePotentialOperations
+		jointProb = DiscretePotentialOperations
 				.multiply(probPotentialsVariable);
 
-		isNullNewMarginalizedProbPotential = (joinProb == null);
+		isNullNewMarginalizedProbPotential = (jointProb == null);
 
 		if (!isNullNewMarginalizedProbPotential) {
-			newMarginalizedProbPotential = marginalizePotential(joinProb);
+			newMarginalizedProbPotential = marginalizePotential(jointProb);
 		}
 		//}
 
@@ -420,7 +429,7 @@ implements UsesVariable {
 			// of them independently
 			TablePotential newUtilityPotential;
 
-			ArrayList<TablePotential> potentialsToMarginalize = new ArrayList<TablePotential>();
+			ArrayList<TablePotential> potentialsToMarginalize = new ArrayList<>();
 			// @ 17/08/2013 un-commented		
 			// @ 18/08/2013 Return to previous approach
 			/*
@@ -437,8 +446,8 @@ implements UsesVariable {
 				//Normalize the potential for the computation with utility potential
 				normalizedProbPotential = !isUnityNewMarginalizedProbPotential?
 						(TablePotential) DiscretePotentialOperations
-						.divide(joinProb, newMarginalizedProbPotential):
-							joinProb;
+						.divide(jointProb, newMarginalizedProbPotential):
+							jointProb;
 
 
 						// @ 17/08/2013 Marginalize each utlity node ???

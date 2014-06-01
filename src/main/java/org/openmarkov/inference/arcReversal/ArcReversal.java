@@ -6,30 +6,15 @@
 
 package org.openmarkov.inference.arcReversal;
 
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-
+import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACConfiguration;
+import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACDataBaseConnection;
+import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ProbNetSize;
+import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.StopWatch;
 import org.openmarkov.core.exception.*;
 import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
-import org.openmarkov.core.model.network.EvidenceCase;
-import org.openmarkov.core.model.network.Finding;
-import org.openmarkov.core.model.network.Node;
-import org.openmarkov.core.model.network.NodeType;
-import org.openmarkov.core.model.network.ProbNet;
-import org.openmarkov.core.model.network.ProbNetOperations;
-import org.openmarkov.core.model.network.Variable;
-import org.openmarkov.core.model.network.constraint.NoCycle;
-import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
-import org.openmarkov.core.model.network.constraint.OnlyDirectedLinks;
-import org.openmarkov.core.model.network.constraint.PNConstraint;
-import org.openmarkov.core.model.network.constraint.UtilityNodes;
+import org.openmarkov.core.model.network.*;
+import org.openmarkov.core.model.network.constraint.*;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -40,10 +25,8 @@ import org.openmarkov.inference.arcReversal.action.CRemoveDecisionNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CRemoveNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
 
-import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACConfiguration;
-import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACDataBaseConnection;
-import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ProbNetSize;
-import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.StopWatch;
+import java.sql.SQLException;
+import java.util.*;
 
 
 /**
@@ -88,6 +71,11 @@ public class ArcReversal extends InferenceAlgorithm {
 	private boolean testDB = true;
     private int inferenceAlgorithmID;
 
+
+    private boolean isLastVariable;
+    private int numVariablesToEliminate;
+    private int numVariablesEliminated;
+
 	/**
 	 * Set of additional constraints that the ProbNet must satisfy in
 	 * conjunction with the constraints typical of the network types. Its
@@ -100,10 +88,14 @@ public class ArcReversal extends InferenceAlgorithm {
 	public ArcReversal(ProbNet probNet) throws NotEvaluableNetworkException {
 		super(probNet);
 		try {
-			probNet = probNet.copy();
+			this.probNet = probNet.copy();
 			pNESupport = this.probNet.getPNESupport();
 			probNetHasOnlyOneValueNode = this.probNet.getNodes(NodeType.UTILITY).size()==1;
-			setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
+
+            isLastVariable = false;
+            numVariablesEliminated = 0;
+
+            setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
 			setConditioningVariables(new ArrayList<Variable>());
 			// initialize variables to get the time and space used by the algorithm during the inference
 			arcReversalStopWatch = new StopWatch();
@@ -490,6 +482,8 @@ public class ArcReversal extends InferenceAlgorithm {
 		// and eliminating all barren nodes
 		prunedNet = pruneNetwork(probNet);
 
+        numVariablesToEliminate = probNet.getChanceAndDecisionVariables().size();
+
 		// The method performInference is not correctly defined. As of now, the definition is taken from VariableElimination.
 		// The method is only working in a pre-resolution state and only modifies the links in the probabilistic network,
 		// it makes nothing with the potentials.
@@ -860,7 +854,11 @@ public class ArcReversal extends InferenceAlgorithm {
 				// if a node of these characteristics is found,
 				if (i != null) {
 					//store the name
-					variableName = i.getName();
+                    try {
+                        variableName = i.getName();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
 					// then, node has to be removed
 					/*
 					Shachter theorem 1 
@@ -869,8 +867,10 @@ public class ArcReversal extends InferenceAlgorithm {
 					predecessors from node i, and thus the process creates
 					no new barren nodes.
 					 */
+                    isLastVariable = numVariablesToEliminate - numVariablesEliminated == 1;
+                    numVariablesEliminated++;
 					individualProbabilities.put(i.getVariable(),
-							eliminateVariable(i.getVariable(), false, net, null)); // purpose,
+							eliminateVariable(i.getVariable(), isLastVariable, net, null)); // purpose,
 					// for force var elim order
 					arcReversalPositionType=0;
 				}
@@ -884,13 +884,19 @@ public class ArcReversal extends InferenceAlgorithm {
 					// if a node of these characteristics is found,
 					if (i != null) {
 						//store the name
-						variableName = i.getName();
+                        try {
+                            variableName = i.getName();
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
 						// then, node has to be removed
 						// no need to take in count the need of making links between IP of
 						// the decision node and the value node because the value node
 						// is already linked to them (because of the no-forgetting-arcs, right?)
-						individualProbabilities.put(i.getVariable(),
-								eliminateVariable(i.getVariable(), false, net, null)); // purpose,
+                        isLastVariable = numVariablesToEliminate - numVariablesEliminated == 1;
+                        numVariablesEliminated++;
+                        individualProbabilities.put(i.getVariable(),
+								eliminateVariable(i.getVariable(), isLastVariable, net, null)); // purpose,
 						// eliminate barren nodes
 						net = pruneNetwork(net);	
 						// for force var elim order
@@ -902,8 +908,12 @@ public class ArcReversal extends InferenceAlgorithm {
 						//   - has not a decision node among its children
 						i = getChanceNodeCPValueNodeAndNoDecisionChildren(net);
 						//store the name
-						variableName = i.getName();
-						// while the node i has children that are chance nodes...
+                        try {
+                            variableName = i.getName();
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                        // while the node i has children that are chance nodes...
 						auxChildren = i.getChildren();
 						// @ 18/08/2013
 						// This part of the algorithm is not working when 
@@ -953,8 +963,10 @@ public class ArcReversal extends InferenceAlgorithm {
 						// after all these actions are taken, the node i can be removed
 						// but it has not to be a barren node, because it will be a conditional predecessor
 						// of the utility node
+                        isLastVariable = numVariablesToEliminate - numVariablesEliminated == 1;
+                        numVariablesEliminated++;
 						individualProbabilities.put(i.getVariable(),
-								eliminateVariable(i.getVariable(), false, net, null)); // purpose,
+								eliminateVariable(i.getVariable(), isLastVariable, net, null)); // purpose,
 
 						// for force var elim order
 						arcReversalPositionType=2;
@@ -964,6 +976,9 @@ public class ArcReversal extends InferenceAlgorithm {
 					variableEliminationOrder = variableEliminationOrder + variableName + splitParticularRegularExpresion 
 							+ "ARPosType=" + arcReversalPositionType + generalRegularExpresion;
 				}
+                // @ test
+                System.out.println("Var name: " + variableName);
+                //
 				// The network has changed, so the conditional predecessor of the utility nodes are updated
 				utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(net);
 			}
