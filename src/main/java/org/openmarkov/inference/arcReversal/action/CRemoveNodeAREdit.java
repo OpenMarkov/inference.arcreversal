@@ -307,7 +307,7 @@ implements UsesVariable {
 			// add edit to add the new potentials
 			// But the prob potential no need to add, right???
 			for (Potential newPotential:newPotentials.getListOfProbPotentials()){
-				edits.add(new AddPotentialEdit(probNet, newPotential));
+				// 04/06/2014 edits.add(new AddPotentialEdit(probNet, newPotential));
 /*                if (newPotential.getNumVariables() > 1) {
                     edits.add(new RemoveLinkEdit(probNet,
                             newPotential.getVariable(0),
@@ -392,16 +392,11 @@ implements UsesVariable {
 		utilityPotentialAux.setUtilityVariable(variableU);
 		 */
 
-		// @ 17/08/2013 Maybe to send the list of utilities (?) and iterate over them to get the MUE in all of them and sum...
-		// @ 18/08/2013 Return to previous approach
-		if (nodeType == NodeType.DECISION) {
-			policy = getArcReversalPolicy(utilityPotential, variable);
-		}
+
 		
 		utilitiesDependOnVariable = utilityPotential!=null;
 		newMarginalizedProbPotential = null;
 
-		jointProb = null;
 		isUnityNewMarginalizedProbPotential = true;
 
 
@@ -415,6 +410,18 @@ implements UsesVariable {
 		}
 		//}
 
+        // @ 17/08/2013 Maybe to send the list of utilities (?) and iterate over them to get the MUE in all of them and sum...
+        // @ 18/08/2013 Return to previous approach
+        if (nodeType == NodeType.DECISION) {
+            policy = getArcReversalPolicy(utilityPotential, variable);
+            TablePotential newUtilityPotential = (TablePotential) DiscretePotentialOperations.maximize(utilityPotential,variable)[0];
+            if (newUtilityPotential.getUtilityVariable() == null) {
+                newUtilityPotential.setUtilityVariable(new Variable(utilityPotential.getUtilityVariable()));
+            }
+            newPotentials.setUtilityPotential(newUtilityPotential);
+            newPotentials.setProbabilityPotential(jointProb);
+        }
+
 		//Add the new probability potential
 		if (!isNullNewMarginalizedProbPotential){
 			isUnityNewMarginalizedProbPotential = isUnityProbabilityPotential((TablePotential) newMarginalizedProbPotential);
@@ -423,35 +430,36 @@ implements UsesVariable {
 			}
 		}
 
-		if (utilitiesDependOnVariable){
-			// Should it happened to be more than one utility nodes, this
-			// are not gathered, they remain on the network, and the new potentials will handle each one 
-			// of them independently
-			TablePotential newUtilityPotential;
+        if (nodeType != NodeType.DECISION) {
+            if (utilitiesDependOnVariable) {
+                // Should it happened to be more than one utility nodes, this
+                // are not gathered, they remain on the network, and the new potentials will handle each one
+                // of them independently
+                TablePotential newUtilityPotential;
 
-			ArrayList<TablePotential> potentialsToMarginalize = new ArrayList<>();
-			// @ 17/08/2013 un-commented		
-			// @ 18/08/2013 Return to previous approach
+                ArrayList<TablePotential> potentialsToMarginalize = new ArrayList<>();
+                // @ 17/08/2013 un-commented
+                // @ 18/08/2013 Return to previous approach
 			/*
 			for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {
 				potentialsToMarginalize.add(utilityPotentialVariable);
 			}
 			*/
-			
-			// @ 17/08/2013 commented
-			// @ 18/08/2013 Return to previous approach
-			potentialsToMarginalize.add(utilityPotential);
 
-			if (!isNullNewMarginalizedProbPotential){
-				//Normalize the potential for the computation with utility potential
-				normalizedProbPotential = !isUnityNewMarginalizedProbPotential?
-						(TablePotential) DiscretePotentialOperations
-						.divide(jointProb, newMarginalizedProbPotential):
-							jointProb;
+                // @ 17/08/2013 commented
+                // @ 18/08/2013 Return to previous approach
+                potentialsToMarginalize.add(utilityPotential);
+
+                if (!isNullNewMarginalizedProbPotential) {
+                    //Normalize the potential for the computation with utility potential
+                    normalizedProbPotential = !isUnityNewMarginalizedProbPotential ?
+                            (TablePotential) DiscretePotentialOperations
+                                    .divide(jointProb, newMarginalizedProbPotential) :
+                            jointProb;
 
 
-						// @ 17/08/2013 Marginalize each utlity node ???
-						// @ 18/08/2013 Return to previous approach
+                    // @ 17/08/2013 Marginalize each utlity node ???
+                    // @ 18/08/2013 Return to previous approach
 						/*
 						for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {
 							newUtilityPotential = marginalizePotentials(Arrays.asList(utilityPotentialVariable,normalizedProbPotential));
@@ -459,12 +467,12 @@ implements UsesVariable {
 							newPotentials.setUtilityPotential(newUtilityPotential);
 						}
 						*/
-						
-						potentialsToMarginalize.add(normalizedProbPotential);
-						newPotentials.setNormalizedProbabilityPotential(normalizedProbPotential);
-					
-			}
-			// @ 18/08/2013 Return to previous approach
+
+                    potentialsToMarginalize.add(normalizedProbPotential);
+                    newPotentials.setNormalizedProbabilityPotential(normalizedProbPotential);
+
+                }
+                // @ 18/08/2013 Return to previous approach
 			/*
 			else {
 				for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {
@@ -475,43 +483,51 @@ implements UsesVariable {
 				}
 			}
 			*/
-			
-			// PENSAMIENTO... Siempre hay que aunar las utilidades cuando hay más de una? Debería ser sólo al final, ¿no?
-			// cuando ya no queden más... el resto debería seguir su curso. Si no, es un lío tremendo...
-			// hacer una prueba con tres nodos de utilidad, dos hijos de un mismo nodo... 
 
-			// MIRAR A CONTINUACIÓN, ES LO QUE VALE AUNQUE HAY QUE ELABORAR UN POCO MÁS!!!
+                // PENSAMIENTO... Siempre hay que aunar las utilidades cuando hay más de una? Debería ser sólo al final, ¿no?
+                // cuando ya no queden más... el resto debería seguir su curso. Si no, es un lío tremendo...
+                // hacer una prueba con tres nodos de utilidad, dos hijos de un mismo nodo...
 
-			// Cuando es la eliminación de un nodo que tiene más de un hijo nodo de utilidad, se marginalizan los
-			// potenciales y OK. Por tanto, los nodos de utilidad se suman
+                // MIRAR A CONTINUACIÓN, ES LO QUE VALE AUNQUE HAY QUE ELABORAR UN POCO MÁS!!!
 
-			// Cuando es el último, es un caso especial, y es cuando entra en la primera rama para sumar los potenciales...
+                // Cuando es la eliminación de un nodo que tiene más de un hijo nodo de utilidad, se marginalizan los
+                // potenciales y OK. Por tanto, los nodos de utilidad se suman
 
-			// All the potentials are utility potentials... Last variable will be deleted...
-			// We have to take the sum of the potentials that is in "utilityPotential" variable
+                // Cuando es el último, es un caso especial, y es cuando entra en la primera rama para sumar los potenciales...
 
-			// @ 17/08/2013 commented
-			// @ 18/08/2013 Return to previous approach
-			if ((potentialsToMarginalize.size() > 1) &&
-			   (isNullNewMarginalizedProbPotential)) {
-				for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {
-					utilityPotential.setUtilityVariable(new Variable("U"));
-					newUtilityPotential = marginalizePotentials(Arrays.asList(utilityPotential));
-					newUtilityPotential.setUtilityVariable(utilityPotentialVariable.getUtilityVariable());
-					newPotentials.setUtilityPotential(newUtilityPotential);
-				}	
-			}
-			// else... more thbcan one utility nodes and one decision node... and one new "super node" EXPLAIN !!!
-			else {
-				newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
-				if (utilityPotential.getUtilityVariable() == null) {
-					utilityPotential.setUtilityVariable(new Variable("U"));
-					deleteUtilityVariables = true;
-				}
-				newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
-				newPotentials.setUtilityPotential(newUtilityPotential);
-			}
-		}		
+                // All the potentials are utility potentials... Last variable will be deleted...
+                // We have to take the sum of the potentials that is in "utilityPotential" variable
+
+                //@ 04/06/2014
+                newPotentials.setProbabilityPotential(jointProb);
+                potentialsToMarginalize.clear();
+                potentialsToMarginalize.add(jointProb);
+                potentialsToMarginalize.add(utilityPotential);
+
+                // @ 17/08/2013 commented
+                // @ 18/08/2013 Return to previous approach
+                if ((potentialsToMarginalize.size() > 1) &&
+                        (isNullNewMarginalizedProbPotential)) {
+                    for (TablePotential utilityPotentialVariable : utilityPotentialsVariable) {
+                        utilityPotential.setUtilityVariable(new Variable("U"));
+                        newUtilityPotential = marginalizePotentials(Arrays.asList(utilityPotential));
+                        newUtilityPotential.setUtilityVariable(utilityPotentialVariable.getUtilityVariable());
+                        newPotentials.setUtilityPotential(newUtilityPotential);
+                    }
+
+                }
+                // else... more thbcan one utility nodes and one decision node... and one new "super node" EXPLAIN !!!
+                else {
+                    newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
+                    if (utilityPotential.getUtilityVariable() == null) {
+                        utilityPotential.setUtilityVariable(new Variable("U"));
+                        deleteUtilityVariables = true;
+                    }
+                    newUtilityPotential.setUtilityVariable(utilityPotential.getUtilityVariable());
+                    newPotentials.setUtilityPotential(newUtilityPotential);
+                }
+            }
+        }
 
 		return newPotentials;
 
@@ -615,5 +631,51 @@ implements UsesVariable {
 
 
 	}
+
+    private TablePotential getNewUtilityPotential(TablePotential utilityPotential, Variable variable) {
+
+        List<Variable> variables;
+        int[] configuration = null;
+        double[] values;
+        double maxValue;
+        int maxValuePos;
+        int variablePos; // Position of the variable in the potential
+        TablePotential newUtilityPotential = null;
+        //String policy = null;
+
+        // If the potential of the utility is null is because this decision variable
+        // has already an imposed policy
+        // Or it can be the last variable, so the utility will not be null
+        if (utilityPotential != null && utilityPotential.getVariables().contains(variable)) {
+
+            variables = utilityPotential.getVariables();
+            variablePos = variables.indexOf(variable);
+
+            values = utilityPotential.getValues();
+
+            maxValue = values[0];
+            maxValuePos = 0;
+
+            // Finding the position of the maximum utility
+            for (int iValues = 1; iValues<values.length ; iValues++) {
+                if (values[iValues] > maxValue) {
+                    maxValue = values[iValues];
+                    maxValuePos = iValues;
+                }
+            }
+
+            configuration = utilityPotential.getConfiguration(maxValuePos);
+
+            //policy = variable.getName() + "=" + variable.getStateName(configuration[variablePos]);
+            //policy = variable.getStateName(configuration[variablePos]);
+
+        }
+
+        newUtilityPotential = new TablePotential(utilityPotential);
+
+        return newUtilityPotential;
+
+
+    }
 
 }
