@@ -24,7 +24,6 @@ import org.openmarkov.inference.arcReversal.action.CRemoveChanceNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CRemoveDecisionNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CRemoveNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
-import org.openmarkov.io.probmodel.PGMXWriter;
 
 import java.sql.SQLException;
 import java.util.*;
@@ -834,11 +833,6 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		// Finally, the utility node(s) is/are the one left in the network
 
-        // @ test
-        PGMXWriter pgmxWriter = new PGMXWriter();
-        int iteration = 0;
-        //
-
 		// The conditional predecessor of the utility nodes of the network are retrieved
 		List<Node> utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(net);
 		try {
@@ -980,15 +974,6 @@ public class ArcReversal extends InferenceAlgorithm {
 				}
 				// The network has changed, so the conditional predecessor of the utility nodes are updated
 				utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(net);
-
-                // @ test
-                iteration++;
-                try {
-                    pgmxWriter.writeProbNet("iteration_" + iteration + ".pgmx",net);
-                } catch (WriterException e) {
-                    e.printStackTrace();
-                }
-                //
             }
 		} catch (NodeNotFoundException e) {
             e.printStackTrace();
