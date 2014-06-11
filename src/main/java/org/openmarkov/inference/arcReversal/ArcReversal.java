@@ -15,6 +15,7 @@ import org.openmarkov.core.inference.InferenceAlgorithm;
 import org.openmarkov.core.inference.annotation.InferenceAnnotation;
 import org.openmarkov.core.model.network.*;
 import org.openmarkov.core.model.network.constraint.*;
+import org.openmarkov.core.model.network.potential.Intervention;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -275,7 +276,12 @@ public class ArcReversal extends InferenceAlgorithm {
 		return isApplicable;
 	}
 
-	/**
+    @Override
+    public Intervention getOptimalStrategy() throws IncompatibleEvidenceException, UnexpectedInferenceException {
+        return null;
+    }
+
+    /**
 	 * @param globalUtility
 	 *            Sets the field 'globalUtility'
 	 */
@@ -854,11 +860,7 @@ public class ArcReversal extends InferenceAlgorithm {
 				// if a node of these characteristics is found,
 				if (i != null) {
 					//store the name
-                    try {
-                        variableName = i.getName();
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+                    variableName = i.getName();
 					// then, node has to be removed
 					/*
 					Shachter theorem 1 
@@ -884,12 +886,8 @@ public class ArcReversal extends InferenceAlgorithm {
 					// if a node of these characteristics is found,
 					if (i != null) {
 						//store the name
-                        try {
-                            variableName = i.getName();
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-						// then, node has to be removed
+                        variableName = i.getName();
+						// Then, node has to be removed
 						// no need to take in count the need of making links between IP of
 						// the decision node and the value node because the value node
 						// is already linked to them (because of the no-forgetting-arcs, right?)

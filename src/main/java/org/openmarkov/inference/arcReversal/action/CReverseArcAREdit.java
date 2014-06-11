@@ -6,9 +6,6 @@
 
 package org.openmarkov.inference.arcReversal.action;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.openmarkov.core.action.BaseLinkEdit;
 import org.openmarkov.core.exception.DoEditException;
 import org.openmarkov.core.model.graph.Link;
@@ -18,6 +15,9 @@ import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** 
  * @author artasom
@@ -154,7 +154,9 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		TablePotential xNewPotential = DiscretePotentialOperations.divide(xyPotentialMultiplied, yNewPotential);
 		x.setPotential(xNewPotential);
 
-		// Update utility here???
+		for (Link link : undoLinks) {
+            probNet.addLink((Node)link.getNode1(), (Node)link.getNode2(), true);
+        }
 	}
 
 
