@@ -6,15 +6,13 @@
 
 package org.openmarkov.inference.arcReversal.action;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.Variable;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
 import org.openmarkov.inference.arcReversal.ArcReversal;
+
+import java.util.List;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferencePurpose;
 //import org.openmarkov.inference.arcReversal.ArcReversal.InferenceState;
 
@@ -46,7 +44,6 @@ public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 	
 	}
 
-
 	@Override
 	// Change this...
 	protected TablePotential auxMarginalizePotentials(List<TablePotential> potentials) {	
@@ -62,32 +59,4 @@ public class CRemoveDecisionNodeAREdit extends CRemoveNodeAREdit {
 		return newPotential;
 	
 	}
-
-	/*
-	 * ??? Cuándo apareció esto en variableElimimnation ???
-	 * 
-	  @Override
-	 
-	protected List<TablePotential> marginalizeVariableFromPotentials(
-			TablePotential probabilityPotential, List<TablePotential> utilityPotentials) {
-
-		List<TablePotential> potentialsToMarginalize = new ArrayList<>();
-		if (!utilityPotentials.isEmpty()) {
-			potentialsToMarginalize.add(DiscretePotentialOperations.sum(utilityPotentials));
-		}
-		if (probabilityPotential != null) {
-			potentialsToMarginalize.add(probabilityPotential);
-		}
-		TablePotential[] newPotentials = DiscretePotentialOperations.multiplyAndMaximizeUniformly(
-				potentialsToMarginalize, variable);
-		if (DiscretePotentialOperations.isThereAUtilityPotential(utilityPotentials)) {
-			// Save the policy
-			policy = newPotentials[1];
-		}
-		if (utilityPotentials.size() == 1) {
-			newPotentials[0].setUtilityVariable(utilityPotentials.get(0).getUtilityVariable());
-		}
-		return Arrays.asList(newPotentials[0]);
-	}
-	*/
 }

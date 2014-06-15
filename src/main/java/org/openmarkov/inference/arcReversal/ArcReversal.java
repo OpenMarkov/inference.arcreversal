@@ -466,8 +466,13 @@ public class ArcReversal extends InferenceAlgorithm {
 			// variable of the finding
 			Variable variable = finding.getVariable();
 			// its node
-			Node node = probNet.getNode(variable);
-			// remove the node form the probNet, as it is no longer neccesary
+            Node node = null;
+            try {
+                node = probNet.getNode(variable.getName());
+            } catch (NodeNotFoundException e) {
+                e.printStackTrace();
+            }
+            // remove the node form the probNet, as it is no longer neccesary
 			probNet.removeNode(node);
 			// if it is a decision, it will be part of the strategy
 			if (node.getNodeType() == NodeType.DECISION) {
