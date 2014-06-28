@@ -26,22 +26,22 @@ import java.util.List;
 public abstract class CRemoveNodeAREdit extends CompoundPNEdit
         implements UsesVariable {
 
-    protected final Variable variable;
+    final Variable variable;
 
-    protected final NodeType nodeType;
+    private final NodeType nodeType;
 
-    protected List<Node> parents;
+    private List<Node> parents;
 
-    protected List<Node> children;
+    private List<Node> children;
 
-    protected List<Node> siblings;
+    private List<Node> siblings;
 
-    PotentialsAfterElimination newPotentials;
+    private PotentialsAfterElimination newPotentials;
 
     /**
      * Policy generated after eliminating a decision variable
      */
-    protected String policy;
+    private String policy;
 
     public String getPolicy() {
         return policy;
@@ -51,10 +51,10 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
         this.policy = policy;
     }
 
-    private boolean isLastVariable;
+    private final boolean isLastVariable;
     private boolean deleteUtilityVariables;
 
-    protected final Logger logger;
+    private final Logger logger;
 
     private TablePotential globalUtility;
 
@@ -163,7 +163,7 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
 
     //InferencePurpose purpose,
     // ,InferenceState inferenceState
-    public CRemoveNodeAREdit(ProbNet probNet, List<TablePotential> constantPotentials, Variable variableToDelete, ArcReversal arcReversal, Class class1,boolean isLastVariable) {
+    CRemoveNodeAREdit(ProbNet probNet, List<TablePotential> constantPotentials, Variable variableToDelete, ArcReversal arcReversal, Class class1, boolean isLastVariable) {
         super(probNet);
         variable = variableToDelete;
         nodeType = probNet.getNode(variable).getNodeType();
@@ -192,8 +192,6 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
 
         Node node = probNet.getNode(variable);
 
-        //Node node = node;
-
         // gets neighbors of this node
         parents = node.getParents();
         children = node.getChildren();
@@ -207,14 +205,9 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
 
         potentialsContainingVariable = new ArrayList<> ((List<TablePotential>)probPotentialsVariable);
 
-        // @ 17/08/2013
-        // @ 18/08/2013 Return to previous approach
-
-        //if (probNet.getNode(variable).getNodeType() != NodeType.DECISION) {
         for (Potential auxPot:utilityPotentialsVariable){
             potentialsContainingVariable.add((TablePotential) auxPot);
         }
-        //}
 
         for (Potential potential : potentialsContainingVariable) {
             edits.add(new RemovePotentialEdit(probNet, potential));
@@ -263,38 +256,7 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
         // add edit to remove the variable
         addEdit(new RemoveNodeEdit(probNet, variable));
 
-
-        //TODO Study if Compound edits have to catch the IncompatibleEvidenceException
-		/*
-		try {
-			newPotentials.removeConstantPotentials();
-		} catch (IncompatibleEvidenceException e) {
-			e.printStackTrace();
-		}
-		 */
-
-        boolean addNewPotentials;
-        addNewPotentials = false;
-
-        // add edit to add the new potentials
-        addNewPotentials = !isLastVariable;
-
         posteriorUtility = newPotentials.utilityPotential;
-
-        if (addNewPotentials){
-            // add edit to add the new potentials
-            // But the prob potential no need to add, right???
-            for (Potential newPotential:newPotentials.getListOfProbPotentials()){
-                // 04/06/2014 edits.add(new AddPotentialEdit(probNet, newPotential));
-/*                if (newPotential.getNumVariables() > 1) {
-                    edits.add(new RemoveLinkEdit(probNet,
-                            newPotential.getVariable(0),
-                            newPotential.getVariable(1), true, false));
-                }*/
-            }
-
-            // When a decision node with an already imposed policy is being removed, the utility potential is null
-        }
 
         if (newPotentials.getUtilityPotential() != null) {
             for (Potential potential : newPotentials.getUtilityPotential()) {
@@ -311,8 +273,8 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
      *
      */
     // InferencePurpose purpose,
-    protected PotentialsAfterElimination multiplyAndEliminatePotentials (List<TablePotential> probPotentialsVariable,
-                                                                         List<TablePotential> utilityPotentialsVariable)
+    PotentialsAfterElimination multiplyAndEliminatePotentials(List<TablePotential> probPotentialsVariable,
+                                                              List<TablePotential> utilityPotentialsVariable)
     {
         PotentialsAfterElimination newPotentials;
         boolean utilitiesDependOnVariable;
@@ -321,6 +283,8 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
         TablePotential jointProb;
         // Variable to calculate the new utility potential
         TablePotential newUtilityPotential = null;
+
+        deleteUtilityVariables = false;
 
         // Variable to store the new potentials
         newPotentials = new PotentialsAfterElimination();
@@ -357,10 +321,12 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
         }
 
         if (updateUtilityName) {
+            deleteUtilityVariables = true;
             // If the utility variable has lost its "variable"
-            if (newUtilityPotential.getUtilityVariable() == null) {
+            if (newUtilityPotential.getUtilityVariable() == null ||
+                    (utilityPotential != null && newUtilityPotential.getUtilityVariable().getName().compareTo(utilityPotential.getUtilityVariable().getName()) != 0)) {
                 // If it is not the last one, the name from the previous one is taken
-                if (!isLastVariable && utilityPotential.getUtilityVariable()!=null) {
+                if (!isLastVariable && (utilityPotential != null ? utilityPotential.getUtilityVariable() : null) !=null) {
                     newUtilityPotential.setUtilityVariable(new Variable(utilityPotential.getUtilityVariable()));
                 }
                 // And if it is the last variable, a new name is needed
@@ -408,7 +374,7 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
      * @param utilityPotentials <code>List</code> of <code>Potential</code>s.
      * @return utilityPotential <code>Potential</code>.
      */
-    protected TablePotential calculateUtilityPotential (List<TablePotential> utilityPotentials)
+    TablePotential calculateUtilityPotential(List<TablePotential> utilityPotentials)
     {
 
         TablePotential utilityPotential = null;
@@ -437,7 +403,7 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
     private String getArcReversalPolicy(TablePotential utilityPotential, Variable variable) {
 
         List<Variable> variables;
-        int[] configuration = null;
+        int[] configuration;
         double[] values;
         double maxValue;
         int maxValuePos;
@@ -484,7 +450,7 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
         double maxValue;
         int maxValuePos;
         int variablePos; // Position of the variable in the potential
-        TablePotential newUtilityPotential = null;
+        TablePotential newUtilityPotential;
         //String policy = null;
 
         // If the potential of the utility is null is because this decision variable

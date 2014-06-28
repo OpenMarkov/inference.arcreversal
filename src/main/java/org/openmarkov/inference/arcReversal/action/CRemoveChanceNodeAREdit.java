@@ -31,10 +31,10 @@ public class CRemoveChanceNodeAREdit extends CRemoveNodeAREdit {
 	//InferencePurpose purpose, 
 	//,
 	//InferenceState inferenceState
-	public CRemoveChanceNodeAREdit(ProbNet probNet,
-			List<TablePotential> constantPotentials,	
-			Variable variableToDelete, 
-			ArcReversal arcReversal) {
+    private CRemoveChanceNodeAREdit(ProbNet probNet,
+                                    List<TablePotential> constantPotentials,
+                                    Variable variableToDelete,
+                                    ArcReversal arcReversal) {
 		this(probNet,constantPotentials,variableToDelete,arcReversal,false); // purpose, ,inferenceState
 	
 	}

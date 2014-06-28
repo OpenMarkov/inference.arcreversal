@@ -46,17 +46,17 @@ import java.util.List;
 public class CReverseArcAREdit extends BaseLinkEdit {
 
 	// x (parent) node
-	protected Node x;
+    private final Node x;
 	// y (child) node
-	protected Node y;
+    private final Node y;
 
 	// Parent node's old potentials    
-	protected List<Potential> parentsOldPotentials;    
+    private List<Potential> parentsOldPotentials;
 	// Child node's old potentials
-	protected List<Potential> childsOldPotentials;    
+    private List<Potential> childsOldPotentials;
 
 	// In case of undo, this list will keep the links created so they can be deleted
-	protected final List<Link> undoLinks = new ArrayList<Link>();
+	private final List<Link> undoLinks = new ArrayList<>();
 
 	// Constructor
 	/** @param probNet <code>ProbNet</code>
@@ -151,8 +151,9 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		y.setPotential(yNewPotential);
 
 		// 5. Calculate P(x|a, b, c, y) through P(x|a, b, c, y) = P(x, y|a, b, c) / P(y|a, b, c) and assign to node X this probability.	
-		TablePotential xNewPotential = DiscretePotentialOperations.divide(xyPotentialMultiplied, yNewPotential);
-		x.setPotential(xNewPotential);
+        TablePotential xNewPotential = null;
+        xNewPotential = DiscretePotentialOperations.divide(xyPotentialMultiplied, yNewPotential);
+        x.setPotential(xNewPotential);
 
 		for (Link link : undoLinks) {
             probNet.addLink((Node)link.getNode1(), (Node)link.getNode2(), true);
@@ -209,8 +210,8 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 	/** This method assumes that the link is directed, otherwise has no sense.
 	 * @return <code>String</code> */
 	public String toString() {
-		return new String("Reverse arc: " + variable1 + "-->" + variable2 + 
-				" ==> " + variable2 + "-->"	+ variable1);
+		return "Reverse arc: " + variable1 + "-->" + variable2 +
+                " ==> " + variable2 + "-->" + variable1;
 	}
 
 	@Override

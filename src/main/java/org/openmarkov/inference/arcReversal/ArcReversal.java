@@ -68,8 +68,6 @@ public class ArcReversal extends InferenceAlgorithm {
 	// Crono
 	private StopWatch arcReversalStopWatch;
 	private ProbNetSize arcReversalProbNetSize;
-	// Data base
-	private boolean testDB = true;
     private int inferenceAlgorithmID;
 
 
@@ -108,6 +106,7 @@ public class ArcReversal extends InferenceAlgorithm {
 			measureSize = acConfiguration.getMeasureSize();
 			forceGarbageCollector = acConfiguration.getForceGarbageCollector();
             boolean forceVariableEliminationOrder = acConfiguration.getForceVariableEliminationOrder();
+            boolean testDB = true;
             ACDataBaseConnection thesisDBConnection = new ACDataBaseConnection(testDB);
             thesisDBConnection.dbConnect();
             Map<String, Integer> inferenceAlgorithmIDsMap = thesisDBConnection.getInferenceAlgorithmIDs();
@@ -148,7 +147,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	/**
 	 * @return A new <code>ArrayList</code> of <code>PNConstraint</code>.
 	 */
-	protected static List<PNConstraint> initializeAdditionalConstraints() {
+	private static List<PNConstraint> initializeAdditionalConstraints() {
 		List<PNConstraint> constraints;
 		constraints = new ArrayList<>();
 		// Necessary???
@@ -170,7 +169,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	 *         algorithm can be applied: Bayesian networks and influence
 	 *         diagrams.
 	 */
-	protected static List<NetworkType> initializeNetworkTypesApplicable() {
+	private static List<NetworkType> initializeNetworkTypesApplicable() {
 		List<NetworkType> networkTypes;
 		networkTypes = new ArrayList<>();
 		networkTypes.add(InfluenceDiagramType.getUniqueInstance());
@@ -285,71 +284,8 @@ public class ArcReversal extends InferenceAlgorithm {
 	 * @param globalUtility
 	 *            Sets the field 'globalUtility'
 	 */
-	public void setGlobalUtility(TablePotential globalUtility) {
+    void setGlobalUtility(TablePotential globalUtility) {
 		this.globalUtility = globalUtility;
-	}
-
-	/**
-	 * 
-	 * Method to add non-forgetting arcs.
-	 * The assumption of “no forgetting” is made explicit by arcs
-	 * from predecessors of decision nodes
-	 */
-	private void addNoForgettingArcs() {
-
-		List<Variable> decisionVariables = this.probNet
-				.getVariables(NodeType.DECISION);
-
-		List<Variable> orderedVariables;
-
-		Variable higherVariable;
-		Variable lowerVariable;
-		List<Node> nodesParentsHigherVariable;
-
-		// It's only necessary to add "no forgetting arcs"
-		// when there's more than one decision node
-		if (decisionVariables.size() > 1) {
-			orderedVariables = ProbNetOperations.sortTopologically(this.probNet, decisionVariables);
-
-			for (int i = 0; i < orderedVariables.size() - 1; i++) {
-
-				higherVariable = orderedVariables.get(i);
-				lowerVariable = orderedVariables.get(i + 1);
-				nodesParentsHigherVariable = this.probNet
-						.getNode(higherVariable).getParents();
-				// All the parents of the upper decision have to be parents of
-				// the lower decision
-				for (Node nodeParentsHigherVariable : nodesParentsHigherVariable) {
-					// If the parent node is not already parent of the
-					if (!nodeParentsHigherVariable.isParent(this.probNet
-							.getNode(lowerVariable))) {
-						try {
-							this.probNet
-							.addLink(
-									nodeParentsHigherVariable.getVariable(),
-                                    lowerVariable, true);
-						} catch (NodeNotFoundException e) {
-							// TODO Auto-generated catch block
-							e.printStackTrace();
-						}
-					}
-				}
-				// The upper decision has to be father of the lower decision
-				// also
-				if (!this.probNet
-						.getNode(higherVariable)
-						.isParent(
-								this.probNet.getNode(lowerVariable))) {
-					try {
-						this.probNet.addLink(higherVariable, lowerVariable,
-								true);
-					} catch (NodeNotFoundException e) {
-						// TODO Auto-generated catch block
-						e.printStackTrace();
-					}
-				}
-			}
-		}
 	}
 
 	private ProbNet pruneNetwork(ProbNet net) {
@@ -475,20 +411,22 @@ public class ArcReversal extends InferenceAlgorithm {
             // remove the node form the probNet, as it is no longer neccesary
 			probNet.removeNode(node);
 			// if it is a decision, it will be part of the strategy
-			if (node.getNodeType() == NodeType.DECISION) {
-				this.strategy.put(variable, variable.getStateName(evidence.getState(variable)));
-			}
+            if (node != null) {
+                if (node.getNodeType() == NodeType.DECISION) {
+                    this.strategy.put(variable, variable.getStateName(evidence.getState(variable)));
+                }
+            }
 		}
 
 		List<Variable> variablesOfInterest = this.probNet.getVariables();
-		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<>();
-		ProbNet prunedNet = null;
+		HashMap<Variable, TablePotential> individualProbabilities;
+		ProbNet prunedNet;
 
 
 		// After checking the prerequisites of the network,
 		// Shachter's algorithms continues, first of all,
 		// adding "no forgetting" arcs
-		addNoForgettingArcs();
+		ProbNetOperations.addNoForgettingArcs(probNet);
 
 		// and eliminating all barren nodes
 		prunedNet = pruneNetwork(probNet);
@@ -826,9 +764,9 @@ public class ArcReversal extends InferenceAlgorithm {
 		HashMap<Variable, TablePotential> individualProbabilities = new HashMap<>();
 
 		ProbNet net = network.copy();
-		ProbNet auxNetCheckingPaths = null;
+		ProbNet auxNetCheckingPaths;
 
-		Node i = null;
+		Node i;
 
 		Node auxChildrenNode;
 		List<Node> auxChildren;
@@ -838,9 +776,9 @@ public class ArcReversal extends InferenceAlgorithm {
 		Node auxNode2;
 
 		String variableEliminationOrder = "";
-		int arcReversalPositionType = 0;
+		int arcReversalPositionType;
 		//To store the name of the variable in order to create the string for the order elimination
-		String variableName = null;
+		String variableName;
 
 		// Finally, the utility node(s) is/are the one left in the network
 
@@ -864,7 +802,7 @@ public class ArcReversal extends InferenceAlgorithm {
 				i = getChanceNodeCPandOSValueNode(net);
 				// if a node of these characteristics is found,
 				if (i != null) {
-					//store the name
+                    //store the name
                     variableName = i.getName();
 					// then, node has to be removed
 					/*
@@ -890,7 +828,7 @@ public class ArcReversal extends InferenceAlgorithm {
 					i = getDecisionNodeCPValueNodeAndCPSubsetIPuI(net);
 					// if a node of these characteristics is found,
 					if (i != null) {
-						//store the name
+                        //store the name
                         variableName = i.getName();
 						// Then, node has to be removed
 						// no need to take in count the need of making links between IP of
@@ -910,7 +848,7 @@ public class ArcReversal extends InferenceAlgorithm {
 						//   - conditional predecessor of the utility node
 						//   - has not a decision node among its children
 						i = getChanceNodeCPValueNodeAndNoDecisionChildren(net);
-						//store the name
+                        //store the name
                         variableName = i.getName();
                         // while the node i has children that are chance nodes...
 						auxChildren = i.getChildren();
@@ -1056,7 +994,7 @@ public class ArcReversal extends InferenceAlgorithm {
 	 */
 	private Node getChanceNodeCPandOSValueNode(ProbNet probNet) {
 		Node node = null;
-		Node auxNode = null;
+		Node auxNode;
 
 		// in the firts moment, the node has not been found
 		boolean nodeFound = false;
@@ -1066,7 +1004,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		List<Node> utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(probNet);
 
 		int lowerBound = 0;
-		int upperBound = 0;
+		int upperBound;
 		int randomPosition;
 
 		int posType = 0;
@@ -1172,21 +1110,21 @@ public class ArcReversal extends InferenceAlgorithm {
 	private Node getDecisionNodeCPValueNodeAndCPSubsetIPuI(ProbNet probNet) {
 
 		Node node = null;
-		Node auxNode = null;
-        Node auxUtilityNode = null;
+		Node auxNode;
+        Node auxUtilityNode;
 
 		boolean nodeFound = false;
-		boolean removable = false;
+		boolean removable;
 
 		List<Node> informationalPredecessorAndDecisionNode = new ArrayList<>();
 
 		List<Node> utilityNodes = probNet.getNodes(NodeType.UTILITY);
 
 		int lowerBound = 0;
-		int upperBound = 0;
+		int upperBound;
 		int randomPosition;
 		int predeccessorLowerBound = 0;
-		int predeccessorUpperBound = 0;
+		int predeccessorUpperBound;
 		int predeccessorRandomPosition;
 
 		int posType = 1;
@@ -1226,8 +1164,8 @@ public class ArcReversal extends InferenceAlgorithm {
 				List<Node> utilityNodeConditionalPredecessors = getUtilityNodeConditionalPredecessors(probNet, auxUtilityNode);	
 
 
-				List<Node> auxUtilityNodeConditionalPredecessors = new ArrayList<>();
-				List<Node> aux2UtilityNodeConditionalPredecessors = new ArrayList<>();
+				List<Node> auxUtilityNodeConditionalPredecessors;
+				List<Node> aux2UtilityNodeConditionalPredecessors;
 				// We create an iterator on the conditional predecessor of that utility node
 				////Iterator<Node> utilityNodeConditionalPredecesorsIterator = utilityNodeConditionalPredecessors.iterator();
 
@@ -1281,7 +1219,6 @@ public class ArcReversal extends InferenceAlgorithm {
 
 							if (informationalPredecessorAndDecisionNode.containsAll(auxUtilityNodeConditionalPredecessors) && 
 									auxUtilityNodeConditionalPredecessors.size() <= informationalPredecessorAndDecisionNode.size()) {
-								removable = false;
 								// if the network has only one value node, the node is potentially removable
                                 // explain...
                                 removable = this.probNetHasOnlyOneValueNode || auxNode.getChildren().size() == 1 || allNodesSameType(probNet, auxNode.getChildren(), NodeType.UTILITY);
@@ -1318,10 +1255,10 @@ public class ArcReversal extends InferenceAlgorithm {
 	 */
 	private Node getChanceNodeCPValueNodeAndNoDecisionChildren(ProbNet probNet) {
 		Node node = null;
-		Node auxNode = null;
+		Node auxNode;
 
 		boolean nodeFound = false;
-		boolean allAuxNodeChildrenNoDecisionNodes = true;
+		boolean allAuxNodeChildrenNoDecisionNodes;
 
 		Iterator<Node> auxNodeChildrenIterator;
 
@@ -1329,7 +1266,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		List<Node> utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(probNet);
 
 		int lowerBound = 0;
-		int upperBound = 0;
+		int upperBound;
 		int randomPosition;
 
 
@@ -1404,10 +1341,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 		TablePotential posteriorUtil = null;
 
-		CReverseArcAREdit edit = null;
-
-
-		edit = new CReverseArcAREdit(probNet, i.getVariable(), j.getVariable());
+		CReverseArcAREdit edit = new CReverseArcAREdit(probNet, i.getVariable(), j.getVariable());
 
 		try {
 			probNet.getPNESupport().doEdit(edit);
@@ -1456,7 +1390,7 @@ public class ArcReversal extends InferenceAlgorithm {
 		if (nodeType == NodeType.DECISION) {
 			//TablePotential policy = edit.getPolicy();
 			//if (policy != null) {
-			policy = edit.getPolicy();
+			policy = edit != null ? edit.getPolicy() : null;
 			if (policy == null) {
 				EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
 				//policy = variableToDelete.getName() + "=" + variableToDelete.getStateName(evidence.getState(variableToDelete));
@@ -1465,7 +1399,7 @@ public class ArcReversal extends InferenceAlgorithm {
 			this.strategy.put(variableToDelete, policy);
 			//}			
 		}
-		TablePotential posteriorUtilOrPotential = null;
+		TablePotential posteriorUtilOrPotential;
 		//if (purpose!=InferencePurpose.EXPECTED_UTIL){
 		//storeGlobalUtilityIfNecessary(isLastVariable, edit);
 		//posteriorUtilOrPotential = getPosteriorUtilityIfNecessary(isLastVariable, edit); // , purpose
