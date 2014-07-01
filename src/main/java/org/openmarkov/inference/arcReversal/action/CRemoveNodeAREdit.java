@@ -311,7 +311,7 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
         else if (utilitiesDependOnVariable) {
             // Variable to store the potentials that are to be marginalized
             ArrayList<TablePotential> potentialsToMarginalize = new ArrayList<>();
-            // Both the probability and utility potentials are added to this last variable
+            // Both the probability and utility potentials are added to be marginalized
             potentialsToMarginalize.add(jointProb);
             potentialsToMarginalize.add(utilityPotential);
             // The new utility potential is the marginalization of these potentials
@@ -388,10 +388,10 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
             else
             {
                 utilityPotential = DiscretePotentialOperations.sum (utilityPotentials);
+                //utilityPotential.setUtilityVariable(new Variable(utilityPotentials.get(0).getUtilityVariable()));
             }
         }
         return utilityPotential;
-
     }
 
 

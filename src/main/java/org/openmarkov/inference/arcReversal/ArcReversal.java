@@ -313,7 +313,9 @@ public class ArcReversal extends InferenceAlgorithm {
 			e.printStackTrace();
 		}
 
-		return ProbNetOperations.getPruned(net, variablesOfInterest,evidence);
+        ProbNet prunedNet = ProbNetOperations.getPruned(net, variablesOfInterest,evidence);
+		return prunedNet;
+
 
 
 	}
@@ -804,7 +806,7 @@ public class ArcReversal extends InferenceAlgorithm {
 				if (i != null) {
                     //store the name
                     variableName = i.getName();
-					// then, node has to be removed
+                    // then, node has to be removed
 					/*
 					Shachter theorem 1 
 					node i may be removed by conditional expectation.
