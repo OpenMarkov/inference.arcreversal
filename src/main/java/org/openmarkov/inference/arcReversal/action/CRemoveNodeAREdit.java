@@ -436,10 +436,8 @@ public abstract class CRemoveNodeAREdit extends CompoundPNEdit
             //policy = variable.getName() + "=" + variable.getStateName(configuration[variablePos]);
             policy = variable.getStateName(configuration[variablePos]);
         }
-
+        // The calculated policy is returned
         return policy;
-
-
     }
 
     private TablePotential getNewUtilityPotential(TablePotential utilityPotential, Variable variable) {
