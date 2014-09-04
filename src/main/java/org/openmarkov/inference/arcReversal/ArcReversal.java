@@ -90,6 +90,7 @@ public class ArcReversal extends InferenceAlgorithm {
      * when this property has not been initialized
      */
     private List<PNConstraint> additionalConstraints;
+    private final boolean forceEliminationOrder = false;
 
     public ArcReversal(ProbNet probNet) throws NotEvaluableNetworkException {
         super(probNet);
@@ -937,7 +938,7 @@ public class ArcReversal extends InferenceAlgorithm {
         int randomPosition;
 
         int posType = 0;
-        if (acProfiling.getInferenceEliminationOrder() != null) {
+        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
             node = acProfiling.checkVariableInferenceEliminationOrderAR(probNet, posType);
         }
         else {
@@ -1018,7 +1019,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
         int posType = 1;
 
-        if (acProfiling.getInferenceEliminationOrder() != null) {
+        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
             node = acProfiling.checkVariableInferenceEliminationOrderAR(probNet, posType);
         }
 
@@ -1151,7 +1152,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
         int posType = 2;
 
-        if (acProfiling.getInferenceEliminationOrder() != null) {
+        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
             node = acProfiling.checkVariableInferenceEliminationOrderAR(probNet,posType);
         } else {
 
