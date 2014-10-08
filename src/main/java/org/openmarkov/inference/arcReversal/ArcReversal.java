@@ -39,7 +39,7 @@ import org.openmarkov.inference.arcReversal.action.CRemoveDecisionNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CRemoveNodeAREdit;
 import org.openmarkov.inference.arcReversal.action.CReverseArcAREdit;
 
-import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACProfiling;
+// import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACProfiling;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +80,7 @@ public class ArcReversal extends InferenceAlgorithm {
     private int numVariablesEliminated;
 
     // For profiling
-    ACProfiling acProfiling;
+    // ACProfiling acProfiling;
 
     /**
      * Set of additional constraints that the ProbNet must satisfy in
@@ -102,7 +102,7 @@ public class ArcReversal extends InferenceAlgorithm {
         setInferenceStateAndInitializeStructures(); // InferenceState.PRERESOLUTION
         setConditioningVariables(new ArrayList<Variable>());
         // @@@ Profiling - artasom master thesis
-        acProfiling = new ACProfiling("ArcReversal",this.probNet.getName());
+        // acProfiling = new ACProfiling("ArcReversal",this.probNet.getName());
     }
 
 
@@ -316,9 +316,9 @@ public class ArcReversal extends InferenceAlgorithm {
     public TablePotential getGlobalUtility()
             throws IncompatibleEvidenceException, UnexpectedInferenceException {
         try {
-            acProfiling.startProfiling();
+            //acProfiling.startProfiling();
             resolveNetwork();
-            acProfiling.stopProfiling();
+            //acProfiling.stopProfiling();
         } catch (WrongCriterionException e) {
             e.printStackTrace();
         }
@@ -721,10 +721,10 @@ public class ArcReversal extends InferenceAlgorithm {
         try {
             // While the value node has conditional predecessors
             while (utilityNodesConditionalPredecessors.size() != 0) {
-                //update probNet size
+/*                //update probNet size
                 if (acProfiling.getMeasureSize()) {
                     acProfiling.updateProbNetMaxSize(net);
-                }
+                }*/
                 // check if there exists a chance node that is conditional predecessor
                 // of a value node and whose only successor is that value node
                 i = getChanceNodeCPandOSValueNode(net);
@@ -837,12 +837,12 @@ public class ArcReversal extends InferenceAlgorithm {
                         arcReversalPositionType=2;
                     }
                 }
-                if (acProfiling.acConfiguration.getStoreVariableInferenceOrder()) {
+/*                if (acProfiling.acConfiguration.getStoreVariableInferenceOrder()) {
                     variableEliminationOrder = variableEliminationOrder + variableName +
                             acProfiling.getSplitParticularRegularExpresion()
                             + "ARPosType=" + arcReversalPositionType +
                             acProfiling.getGeneralRegularExpresion();
-                }
+                }*/
                 // The network has changed, so the conditional predecessor of the utility nodes are updated
                 utilityNodesConditionalPredecessors = getUtilityNodesConditionalPredecessors(net);
             }
@@ -880,13 +880,13 @@ public class ArcReversal extends InferenceAlgorithm {
         //this.setGlobalUtility(utilityPotentialsList.get(0));
         //System.out.println(net);
 
-        // if requested, the variable elimination order will be stored in the database
+/*        // if requested, the variable elimination order will be stored in the database
         if (acProfiling.acConfiguration.getStoreVariableInferenceOrder()) {
             // last pipe is erased
             variableEliminationOrder = variableEliminationOrder.substring(0, variableEliminationOrder.length() - 1);
             acProfiling.acConfiguration.setVariableInferenceOrder(this.probNet.getName(),
                     acProfiling.getInferenceAlgorithmID(),variableEliminationOrder);
-        }
+        }*/
 
         return individualProbabilities;
 
@@ -938,10 +938,10 @@ public class ArcReversal extends InferenceAlgorithm {
         int randomPosition;
 
         int posType = 0;
-        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
+/*        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
             node = acProfiling.checkVariableInferenceEliminationOrderAR(probNet, posType);
         }
-        else {
+        else {*/
             // We create an iterator on the conditional predecessors
             ////Iterator<Node> utilityNodesConditionalPredecessorsIterator = utilityNodesConditionalPredecessors.iterator();
 
@@ -982,7 +982,7 @@ public class ArcReversal extends InferenceAlgorithm {
                 // the element is removed form the list
                 utilityNodesConditionalPredecessors.remove(randomPosition);
             }
-        }
+        //}
         return node;
     }
 
@@ -1019,11 +1019,11 @@ public class ArcReversal extends InferenceAlgorithm {
 
         int posType = 1;
 
-        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
+/*        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
             node = acProfiling.checkVariableInferenceEliminationOrderAR(probNet, posType);
         }
 
-        else {
+        else {*/
             // Taken from Tatman1990
             // Although it requires all the value nodes to be non negative...
             // See theorems 4 and 5
@@ -1121,7 +1121,7 @@ public class ArcReversal extends InferenceAlgorithm {
 
 
             }
-        }
+        //}
         // the result (a node found or null) is returned
         return node;
     }
@@ -1152,9 +1152,9 @@ public class ArcReversal extends InferenceAlgorithm {
 
         int posType = 2;
 
-        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
+/*        if (acProfiling.getInferenceVariableEliminationOrder() != null && forceEliminationOrder) {
             node = acProfiling.checkVariableInferenceEliminationOrderAR(probNet,posType);
-        } else {
+        } else {*/
 
             // We create an iterator on the conditional predecessors
             ////Iterator<Node> utilityNodesConditionalPredecessorsIterator = utilityNodesConditionalPredecessors.iterator();
@@ -1193,7 +1193,7 @@ public class ArcReversal extends InferenceAlgorithm {
                 // the element is removed form the list
                 utilityNodesConditionalPredecessors.remove(randomPosition);
             }
-        }
+        //}
         // the result (a node found or null) is returned
         return node;
     }
