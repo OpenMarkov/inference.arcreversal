@@ -70,8 +70,9 @@ public class ArcReversalTests  { //extends InferenceAlgorithmTests {
         influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-8.pgmx",noExpectedMeu);
         influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-9.pgmx",noExpectedMeu);
         influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-10.pgmx",noExpectedMeu);
-        // Other influence diagrams
-        influenceDiagramsExpectedUtilities.put("other-IDs/id_jensen1994b_withinforlinks.pgmx",98.40973061679536);
+        // Other influence diagramsç
+        // TODO - review
+//        influenceDiagramsExpectedUtilities.put("other-IDs/id_jensen1994b_withinforlinks.pgmx",98.40973061679536);
         influenceDiagramsExpectedUtilities.put("other-IDs/decide-test.pgmx",9.563199999999998);
         influenceDiagramsExpectedUtilities.put("other-IDs/decide-test-no-2.u.pgmx",96.006);
         influenceDiagramsExpectedUtilities.put("other-IDs/decide-test-no-3.u.pgmx",96.006);
