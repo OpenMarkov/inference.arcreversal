@@ -56,13 +56,13 @@
 		<dependency>
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.core</artifactId>
-			<version>0.1.5-SNAPSHOT</version>
+			<version>0.2.0-SNAPSHOT</version>
 		</dependency>
 
 		<dependency>
 			<groupId>org.openmarkov</groupId>
 			<artifactId>org.openmarkov.core</artifactId>
-			<version>0.1.5-SNAPSHOT</version>
+			<version>0.2.0-SNAPSHOT</version>
 			<type>test-jar</type>
 		</dependency>
 
@@ -78,13 +78,13 @@
 			<version>4.10</version>
 		</dependency>
 
-        <dependency>
-            <!-- The parser used to read the network BN-two-diseases.pgmx. -->
-            <!-- See http://www.cisiad.uned.es/ProbModelXML -->
-            <groupId>org.openmarkov</groupId>
-            <artifactId>org.openmarkov.io.probmodelxml</artifactId>
-            <version>0.1.5-SNAPSHOT</version>
-        </dependency>
+        <!--<dependency>-->
+            <!--&lt;!&ndash; The parser used to read the network BN-two-diseases.pgmx. &ndash;&gt;-->
+            <!--&lt;!&ndash; See http://www.cisiad.uned.es/ProbModelXML &ndash;&gt;-->
+            <!--<groupId>org.openmarkov</groupId>-->
+            <!--<artifactId>org.openmarkov.io.probmodelxml</artifactId>-->
+            <!--<version>0.1.5-SNAPSHOT</version>-->
+        <!--</dependency>-->
 <!--        <dependency>
             <groupId>es.uned.cisiad.artaso</groupId>
             <artifactId>es.uned.cisiad.artaso.tfm.algorithmsComparison.tools</artifactId>
