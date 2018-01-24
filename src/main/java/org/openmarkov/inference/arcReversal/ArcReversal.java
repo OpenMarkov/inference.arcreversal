@@ -28,7 +28,7 @@ import org.openmarkov.core.model.network.constraint.UtilityNodes;
 import org.openmarkov.core.model.network.constraint.NoSuperValueNode;
 import org.openmarkov.core.model.network.constraint.OnlyDirectedLinks;
 import org.openmarkov.core.model.network.constraint.NoCycle;
-import org.openmarkov.core.model.network.potential.Intervention;
+import org.openmarkov.core.model.network.potential.StrategyTree;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOperations;
@@ -145,7 +145,7 @@ public class ArcReversal extends InferenceAlgorithm {
      *         algorithm can be applied: Bayesian networks and influence
      *         diagrams.
      */
-    protected final List<NetworkType> getNetworkTypesApplicable() {
+    protected final List<NetworkType> getPossibleNetworkTypes() {
 
         if (networkTypesApplicable == null) {
             networkTypesApplicable = initializeNetworkTypesApplicable();
@@ -240,7 +240,7 @@ public class ArcReversal extends InferenceAlgorithm {
     }
 
     @Override
-    public Intervention getOptimalStrategy() throws IncompatibleEvidenceException, UnexpectedInferenceException {
+    public StrategyTree getOptimalStrategy() throws IncompatibleEvidenceException, UnexpectedInferenceException {
         return null;
     }
 
