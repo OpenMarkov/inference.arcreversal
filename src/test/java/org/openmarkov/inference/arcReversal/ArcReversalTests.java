@@ -33,20 +33,17 @@ import static org.junit.Assume.assumeTrue;
 
 public class ArcReversalTests { //extends InferenceAlgorithmTests {
 
-	protected double maxError = 1E-12;
-
+	private static final boolean checkErrorID = false;
 	private final Double noExpectedMeu = -1.00;
 
 	private final String fileExtension = ".pgmx";
-
+	protected double maxError = 1E-12;
 	private String bayesNetworkName;
 	private InputStream file;
 	private PGMXReader pgmxReader;
 	private ProbNet probNet;
 	private HashMap<String, Double> influenceDiagramsExpectedUtilities = new HashMap<>();
 	private HashMap<String, Double> influenceDiagramsExpectedUtilitiesError = new HashMap<>();
-
-	private static final boolean checkErrorID = false;
 
 	// Initialization
 	@Before public void setUp() throws Exception {

@@ -49,14 +49,12 @@ import java.util.List;
 	private final Node x;
 	// y (child) node
 	private final Node y;
-
-	// Parent node's old potentials    
+	// In case of undo, this list will keep the links created so they can be deleted
+	private final List<Link> undoLinks = new ArrayList<>();
+	// Parent node's old potentials
 	private List<Potential> parentsOldPotentials;
 	// Child node's old potentials
 	private List<Potential> childsOldPotentials;
-
-	// In case of undo, this list will keep the links created so they can be deleted
-	private final List<Link> undoLinks = new ArrayList<>();
 
 	// Constructor
 
