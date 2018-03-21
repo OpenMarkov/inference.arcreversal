@@ -7,7 +7,9 @@
 
 package org.openmarkov.inference.arcReversal;
 
-/** @author artasom */
+/**
+ * @author artasom
+ */
 
 import org.junit.Before;
 import org.junit.Test;
@@ -29,145 +31,139 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 
-public class ArcReversalTests  { //extends InferenceAlgorithmTests {
+public class ArcReversalTests { //extends InferenceAlgorithmTests {
 
-    protected double maxError = 1E-12;
+	protected double maxError = 1E-12;
 
-    private final Double noExpectedMeu = -1.00;
+	private final Double noExpectedMeu = -1.00;
 
-    private final String fileExtension = ".pgmx";
+	private final String fileExtension = ".pgmx";
 
-    private String bayesNetworkName;
-    private InputStream file;
-    private PGMXReader pgmxReader;
-    private ProbNet probNet;
-    private HashMap<String,Double> influenceDiagramsExpectedUtilities = new HashMap<>();
-    private HashMap<String,Double> influenceDiagramsExpectedUtilitiesError = new HashMap<>();
+	private String bayesNetworkName;
+	private InputStream file;
+	private PGMXReader pgmxReader;
+	private ProbNet probNet;
+	private HashMap<String, Double> influenceDiagramsExpectedUtilities = new HashMap<>();
+	private HashMap<String, Double> influenceDiagramsExpectedUtilitiesError = new HashMap<>();
 
-    private static final boolean checkErrorID = false;
+	private static final boolean checkErrorID = false;
 
-    // Initialization
-    @Before
-    public void setUp() throws Exception {
-        // POMDP probabilistic networks expected utilities
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-1.pgmx",1.2577423025406183);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-2.pgmx",1.4084729786407297);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-3.pgmx",2.27407382511335);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-4.pgmx",1.924079614009766);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-5.pgmx",noExpectedMeu);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-6.pgmx",noExpectedMeu);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-7.pgmx",noExpectedMeu);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-8.pgmx",noExpectedMeu);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-9.pgmx",noExpectedMeu);
-        influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-10.pgmx",noExpectedMeu);
-        // Decision problem probabilistic networks expected utilities
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-1.pgmx",0.7678498705000001);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-2.pgmx",0.4662215607046728);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-3.pgmx",0.6661076048299583);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-4.pgmx",0.45048860400000007);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-5.pgmx",0.18089334720000005);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-6.pgmx",0.8962717960000004);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-7.pgmx",0.7209109666026049);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-8.pgmx",noExpectedMeu);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-9.pgmx",noExpectedMeu);
-        influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-10.pgmx",noExpectedMeu);
-        // Other influence diagramsç
-        // TODO - review
-//        influenceDiagramsExpectedUtilities.put("other-IDs/id_jensen1994b_withinforlinks.pgmx",98.40973061679536);
-        influenceDiagramsExpectedUtilities.put("other-IDs/decide-test.pgmx",9.563199999999998);
-        influenceDiagramsExpectedUtilities.put("other-IDs/decide-test-no-2.u.pgmx",96.006);
-        influenceDiagramsExpectedUtilities.put("other-IDs/decide-test-no-3.u.pgmx",96.006);
-        influenceDiagramsExpectedUtilities.put("other-IDs/diagnosis-problem.pgmx",96.006);
-        influenceDiagramsExpectedUtilities.put("other-IDs/drilling.pgmx",22500.00);
-        influenceDiagramsExpectedUtilities.put("other-IDs/drilling_2utilities.pgmx",22.5);
-    }
+	// Initialization
+	@Before public void setUp() throws Exception {
+		// POMDP probabilistic networks expected utilities
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-1.pgmx", 1.2577423025406183);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-2.pgmx", 1.4084729786407297);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-3.pgmx", 2.27407382511335);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-4.pgmx", 1.924079614009766);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-5.pgmx", noExpectedMeu);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-6.pgmx", noExpectedMeu);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-7.pgmx", noExpectedMeu);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-8.pgmx", noExpectedMeu);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-9.pgmx", noExpectedMeu);
+		influenceDiagramsExpectedUtilities.put("BPOMDP/ACIDs-BPOMDP-10.pgmx", noExpectedMeu);
+		// Decision problem probabilistic networks expected utilities
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-1.pgmx", 0.7678498705000001);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-2.pgmx", 0.4662215607046728);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-3.pgmx", 0.6661076048299583);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-4.pgmx", 0.45048860400000007);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-5.pgmx", 0.18089334720000005);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-6.pgmx", 0.8962717960000004);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-7.pgmx", 0.7209109666026049);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-8.pgmx", noExpectedMeu);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-9.pgmx", noExpectedMeu);
+		influenceDiagramsExpectedUtilities.put("DP/ACIDs-DP-10.pgmx", noExpectedMeu);
+		// Other influence diagramsç
+		// TODO - review
+		//        influenceDiagramsExpectedUtilities.put("other-IDs/id_jensen1994b_withinforlinks.pgmx",98.40973061679536);
+		influenceDiagramsExpectedUtilities.put("other-IDs/decide-test.pgmx", 9.563199999999998);
+		influenceDiagramsExpectedUtilities.put("other-IDs/decide-test-no-2.u.pgmx", 96.006);
+		influenceDiagramsExpectedUtilities.put("other-IDs/decide-test-no-3.u.pgmx", 96.006);
+		influenceDiagramsExpectedUtilities.put("other-IDs/diagnosis-problem.pgmx", 96.006);
+		influenceDiagramsExpectedUtilities.put("other-IDs/drilling.pgmx", 22500.00);
+		influenceDiagramsExpectedUtilities.put("other-IDs/drilling_2utilities.pgmx", 22.5);
+	}
 
-    public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
-        return new ArcReversal(probNet);
-    }
+	public InferenceAlgorithm buildInferenceAlgorithm(ProbNet probNet) throws NotEvaluableNetworkException {
+		return new ArcReversal(probNet);
+	}
 
-    @Test
-    public  void  testInfluenceDiagrams() {
+	@Test public void testInfluenceDiagrams() {
 
-        ArcReversal inferenceAlgorithmAR;
-        Double expectedInferenceMeu;
-        Double inferenceMeu;
+		ArcReversal inferenceAlgorithmAR;
+		Double expectedInferenceMeu;
+		Double inferenceMeu;
 
-        HashMap<String,Double> influenceDiagrams = new HashMap<>();
+		HashMap<String, Double> influenceDiagrams = new HashMap<>();
 
-        if (checkErrorID)
-            influenceDiagrams = influenceDiagramsExpectedUtilitiesError;
-        else
-            influenceDiagrams = influenceDiagramsExpectedUtilities;
+		if (checkErrorID)
+			influenceDiagrams = influenceDiagramsExpectedUtilitiesError;
+		else
+			influenceDiagrams = influenceDiagramsExpectedUtilities;
 
-        for (Map.Entry<String, Double> influenceDiagram : influenceDiagrams.entrySet()) {
-            try {
+		for (Map.Entry<String, Double> influenceDiagram : influenceDiagrams.entrySet()) {
+			try {
 
-                bayesNetworkName = influenceDiagram.getKey();
-                expectedInferenceMeu = influenceDiagram.getValue();
+				bayesNetworkName = influenceDiagram.getKey();
+				expectedInferenceMeu = influenceDiagram.getValue();
 
-                if (expectedInferenceMeu != noExpectedMeu) {
-                    System.out.println("Network in analysis: " + bayesNetworkName);
-                    // Open the file containing the network
-                    file = getClass().getClassLoader().getResourceAsStream(bayesNetworkName);
-                    // Load the Bayesian network
-                    pgmxReader = new PGMXReader();
-                    probNet = pgmxReader.loadProbNet(file, bayesNetworkName).getProbNet();
+				if (expectedInferenceMeu != noExpectedMeu) {
+					System.out.println("Network in analysis: " + bayesNetworkName);
+					// Open the file containing the network
+					file = getClass().getClassLoader().getResourceAsStream(bayesNetworkName);
+					// Load the Bayesian network
+					pgmxReader = new PGMXReader();
+					probNet = pgmxReader.loadProbNet(file, bayesNetworkName).getProbNet();
 
-                    inferenceAlgorithmAR = new ArcReversal(probNet);
-                    inferenceMeu = inferenceAlgorithmAR.getGlobalUtility().values[0];
-                    assertEquals(expectedInferenceMeu, inferenceMeu, maxError);
-                }
+					inferenceAlgorithmAR = new ArcReversal(probNet);
+					inferenceMeu = inferenceAlgorithmAR.getGlobalUtility().values[0];
+					assertEquals(expectedInferenceMeu, inferenceMeu, maxError);
+				}
 
-            } catch (Exception e) {
-                printExceptionAndFailIfImplemented(e);
-            }
-        }
-    }
+			} catch (Exception e) {
+				printExceptionAndFailIfImplemented(e);
+			}
+		}
+	}
 
+	private TablePotential getTablePotential(Potential potential) {
+		TablePotential table = null;
+		try {
+			table = potential.tableProject(null, null).get(0);
+		} catch (NonProjectablePotentialException | WrongCriterionException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		return table;
+	}
 
+	/**
+	 * @param network
+	 * @return An InferenceAlgorithm for 'network'. If the network is not evaluable
+	 * with the algorithm then the test calling this method is skipped.
+	 */
+	private InferenceAlgorithm buildInferenceAlgorithmAndSkipTestIfNotEvaluable(ProbNet network) {
+		boolean isEvaluable;
+		InferenceAlgorithm algorithm = null;
 
-    private TablePotential getTablePotential(Potential potential){
-        TablePotential table=null;
-        try {
-            table = potential.tableProject(null, null).get(0);
-        } catch (NonProjectablePotentialException
-                | WrongCriterionException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-        }
-        return table;
-    }
+		//If the network is not evaluable then the test is skipped
+		isEvaluable = true;
+		try {
+			algorithm = buildInferenceAlgorithm(network);
+		} catch (NotEvaluableNetworkException e1) {
+			isEvaluable = false;
+		}
+		assumeTrue(isEvaluable);
+		return algorithm;
+	}
 
-    /**
-     * @param network
-     * @return An InferenceAlgorithm for 'network'. If the network is not evaluable
-     * with the algorithm then the test calling this method is skipped.
-     */
-    private InferenceAlgorithm buildInferenceAlgorithmAndSkipTestIfNotEvaluable(
-            ProbNet network) {
-        boolean isEvaluable;
-        InferenceAlgorithm algorithm = null;
-
-        //If the network is not evaluable then the test is skipped
-        isEvaluable = true;
-        try {
-            algorithm = buildInferenceAlgorithm(network);
-        } catch (NotEvaluableNetworkException e1) {
-            isEvaluable = false;
-        }
-        assumeTrue(isEvaluable);
-        return algorithm;
-    }
-    /**
-     * @param e
-     */
-    @SuppressWarnings("restriction")
-    protected void printExceptionAndFailIfImplemented(Exception e) {
-        if (e.getClass()!=NotImplementedException.class){
-            e.printStackTrace();
-            fail();
-        }
-    }
+	/**
+	 * @param e
+	 */
+	@SuppressWarnings("restriction") protected void printExceptionAndFailIfImplemented(Exception e) {
+		if (e.getClass() != NotImplementedException.class) {
+			e.printStackTrace();
+			fail();
+		}
+	}
 
 }

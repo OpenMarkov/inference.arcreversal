@@ -20,67 +20,65 @@ import org.openmarkov.core.model.network.potential.operation.DiscretePotentialOp
 import java.util.ArrayList;
 import java.util.List;
 
-/** 
+/**
  * @author artasom
- *  
+ * <p>
  * Inverts the arc between two nodes.
- * 
+ * <p>
  * Being X -> Y the link that is going to be inverted and being:
  * A: the group of nodes that are parents of X and are not parents of Y,
  * C: the group of nodes that are parents of Y (except X) and are not parents of X, and
  * B the group of parents that X and Y share,
- * 
+ * <p>
  * The process takes five steps:
- * 
+ * <p>
  * 1. Invert the arc.
- * 
+ * <p>
  * 2. Share parents between the nodes.
- * 
+ * <p>
  * 3. 	Calculate P(x, y|a, b, c) through P(x, y|a, b, c) = P(x|a, b) · P(y|x, b, c)
- * 		Meaning: P(x, y|a, b, c) = pot(x) · pot(y)
- * 
+ * Meaning: P(x, y|a, b, c) = pot(x) · pot(y)
+ * <p>
  * 4. Calculate P(y|a, b, c) through P(y|a, b, c) = Σ(x) P(x, y|a, b, c) and assign to node Y this probability.
- * 
- * 5. Calculate P(x|a, b, c, y) through P(x|a, b, c, y) = P(x, y|a, b, c) / P(y|a, b, c) and assign to node X this probability. 
+ * <p>
+ * 5. Calculate P(x|a, b, c, y) through P(x|a, b, c, y) = P(x, y|a, b, c) / P(y|a, b, c) and assign to node X this probability.
  */
-@SuppressWarnings("serial")
-public class CReverseArcAREdit extends BaseLinkEdit {
+@SuppressWarnings("serial") public class CReverseArcAREdit extends BaseLinkEdit {
 
 	// x (parent) node
-    private final Node x;
+	private final Node x;
 	// y (child) node
-    private final Node y;
+	private final Node y;
 
 	// Parent node's old potentials    
-    private List<Potential> parentsOldPotentials;
+	private List<Potential> parentsOldPotentials;
 	// Child node's old potentials
-    private List<Potential> childsOldPotentials;
+	private List<Potential> childsOldPotentials;
 
 	// In case of undo, this list will keep the links created so they can be deleted
 	private final List<Link> undoLinks = new ArrayList<>();
 
 	// Constructor
-	/** @param probNet <code>ProbNet</code>
+
+	/**
+	 * @param probNet   <code>ProbNet</code>
 	 * @param variable1 <code>Variable</code>
 	 * @param variable2 <code>Variable</code>
-	  */
-    //* @param isDirected <code>boolean</code>
-	public CReverseArcAREdit (ProbNet probNet,
-			Variable variable1,
-			Variable variable2)
+	 */
+	//* @param isDirected <code>boolean</code>
+	public CReverseArcAREdit(ProbNet probNet, Variable variable1, Variable variable2)
 	//boolean isDirected)
 	{
 		// It will always be directed
-		super (probNet, variable1, variable2, true);
-		x = probNet.getNode (variable1);
-		y = probNet.getNode (variable2);
+		super(probNet, variable1, variable2, true);
+		x = probNet.getNode(variable1);
+		y = probNet.getNode(variable2);
 
 	}
 
 	// Methods
 	@Override
-	/** @throws exception <code>Exception</code> */
-	public void doEdit() throws DoEditException {
+	/** @throws exception <code>Exception</code> */ public void doEdit() throws DoEditException {
 
 		// The parents of x are retrieved
 		List<Node> xParents = x.getParents();
@@ -152,17 +150,14 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 		y.setPotential(yNewPotential);
 
 		// 5. Calculate P(x|a, b, c, y) through P(x|a, b, c, y) = P(x, y|a, b, c) / P(y|a, b, c) and assign to node X this probability.	
-        TablePotential xNewPotential = null;
-        xNewPotential = DiscretePotentialOperations.divide(xyPotentialMultiplied, yNewPotential);
-        x.setPotential(xNewPotential);
+		TablePotential xNewPotential = null;
+		xNewPotential = DiscretePotentialOperations.divide(xyPotentialMultiplied, yNewPotential);
+		x.setPotential(xNewPotential);
 
 		for (Link link : undoLinks) {
-            probNet.addLink((Node)link.getNode1(), (Node)link.getNode2(), true);
-        }
+			probNet.addLink((Node) link.getNode1(), (Node) link.getNode2(), true);
+		}
 	}
-
-
-
 
 	public void undo() {
 		super.undo();
@@ -179,46 +174,51 @@ public class CReverseArcAREdit extends BaseLinkEdit {
 			x.setPotentials(parentsOldPotentials);
 			// The potentials of Y are restored to the original ones
 			y.setPotentials(childsOldPotentials);
+		} catch (Exception exc) {
+			exc.printStackTrace();
 		}
-        catch (Exception exc) {
-            exc.printStackTrace();
-        }
 	}
 
-	/** Method to compare two InvertLinkEdits comparing the names of
+	/**
+	 * Method to compare two InvertLinkEdits comparing the names of
 	 * the source and destination variable alphabetically.
+	 *
 	 * @param obj
 	 * @return
 	 */
-	public int compareTo(CReverseArcAREdit obj){
+	public int compareTo(CReverseArcAREdit obj) {
 		int result;
 
-		if ((result = variable1.getName().compareTo(obj.getVariable1().
-				getName())) != 0)
+		if ((
+				result = variable1.getName().compareTo(obj.getVariable1().
+						getName())
+		) != 0)
 			return result;
-		if ((result = variable2.getName().compareTo(obj.getVariable2().
-				getName())) != 0)
+		if ((
+				result = variable2.getName().compareTo(obj.getVariable2().
+						getName())
+		) != 0)
 			return result;
 		else
 			return 0;
 	}
 
-	@Override
-	public String getOperationName() {
+	@Override public String getOperationName() {
 		return "Invert";
 	}
 
-	/** This method assumes that the link is directed, otherwise has no sense.
-	 * @return <code>String</code> */
+	/**
+	 * This method assumes that the link is directed, otherwise has no sense.
+	 *
+	 * @return <code>String</code>
+	 */
 	public String toString() {
-		return "Reverse arc: " + variable1 + "-->" + variable2 +
-                " ==> " + variable2 + "-->" + variable1;
+		return "Reverse arc: " + variable1 + "-->" + variable2 + " ==> " + variable2 + "-->" + variable1;
 	}
 
-	@Override
-	public BaseLinkEdit getUndoEdit ()
-	{
-		return new CReverseArcAREdit (getProbNet (), getVariable2 (), getVariable1 ()); //, isDirected () is always true in this case
+	@Override public BaseLinkEdit getUndoEdit() {
+		return new CReverseArcAREdit(getProbNet(), getVariable2(),
+				getVariable1()); //, isDirected () is always true in this case
 	}
 
 }

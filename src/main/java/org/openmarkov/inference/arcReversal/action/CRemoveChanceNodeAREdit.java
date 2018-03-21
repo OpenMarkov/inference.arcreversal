@@ -20,47 +20,36 @@ import java.util.List;
 @SuppressWarnings("serial")
 /** Removes a chance node in an Arc Reversal algorithm.
  * This Edit class is valid for Bayesian networks and influence diagrams.
- * */
-public class CRemoveChanceNodeAREdit extends CRemoveNodeAREdit {
-	
+ * */ public class CRemoveChanceNodeAREdit extends CRemoveNodeAREdit {
+
 	//InferencePurpose purpose,
 	//,
 	//InferenceState inferenceState
-	public CRemoveChanceNodeAREdit(ProbNet probNet,
-			List<TablePotential> constantPotentials,	 
-			Variable variableToDelete, 
-			ArcReversal arcReversal,
-			boolean isLastVariable) {
-		super(probNet,constantPotentials,variableToDelete,arcReversal,CRemoveChanceNodeAREdit.class,isLastVariable); // purpose, ,inferenceState
-	
+	public CRemoveChanceNodeAREdit(ProbNet probNet, List<TablePotential> constantPotentials, Variable variableToDelete,
+			ArcReversal arcReversal, boolean isLastVariable) {
+		super(probNet, constantPotentials, variableToDelete, arcReversal, CRemoveChanceNodeAREdit.class,
+				isLastVariable); // purpose, ,inferenceState
+
 	}
 
 	//InferencePurpose purpose, 
 	//,
 	//InferenceState inferenceState
-    private CRemoveChanceNodeAREdit(ProbNet probNet,
-                                    List<TablePotential> constantPotentials,
-                                    Variable variableToDelete,
-                                    ArcReversal arcReversal) {
-		this(probNet,constantPotentials,variableToDelete,arcReversal,false); // purpose, ,inferenceState
-	
+	private CRemoveChanceNodeAREdit(ProbNet probNet, List<TablePotential> constantPotentials, Variable variableToDelete,
+			ArcReversal arcReversal) {
+		this(probNet, constantPotentials, variableToDelete, arcReversal, false); // purpose, ,inferenceState
+
 	}
 
-
-	/** @return <code>String</code> */
+	/**
+	 * @return <code>String</code>
+	 */
 	public String toString() {
-		return new String("CRemoveChanceNodeAREdit: " +	variable);
+		return new String("CRemoveChanceNodeAREdit: " + variable);
 	}
 
-
-	@Override
-	protected TablePotential auxMarginalizePotentials(List<TablePotential> arrayListPotentials)
-	 {
-	     return DiscretePotentialOperations
-                 .multiplyAndMarginalize(arrayListPotentials, variable);
+	@Override protected TablePotential auxMarginalizePotentials(List<TablePotential> arrayListPotentials) {
+		return DiscretePotentialOperations.multiplyAndMarginalize(arrayListPotentials, variable);
 	}
-
-
-	
 
 }
