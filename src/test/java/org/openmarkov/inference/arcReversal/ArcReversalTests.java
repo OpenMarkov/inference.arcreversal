@@ -21,7 +21,7 @@ import org.openmarkov.core.model.network.ProbNet;
 import org.openmarkov.core.model.network.potential.Potential;
 import org.openmarkov.core.model.network.potential.TablePotential;
 import org.openmarkov.io.probmodel.PGMXReader;
-import sun.reflect.generics.reflectiveObjects.NotImplementedException;
+
 
 import java.io.InputStream;
 import java.util.HashMap;
@@ -157,7 +157,7 @@ public class ArcReversalTests { //extends InferenceAlgorithmTests {
 	 * @param e
 	 */
 	@SuppressWarnings("restriction") protected void printExceptionAndFailIfImplemented(Exception e) {
-		if (e.getClass() != NotImplementedException.class) {
+		if (e.getClass() != UnsupportedOperationException.class) {
 			e.printStackTrace();
 			fail();
 		}
