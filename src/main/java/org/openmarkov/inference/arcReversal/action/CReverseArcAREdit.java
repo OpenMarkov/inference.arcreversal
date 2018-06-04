@@ -211,7 +211,7 @@ import java.util.List;
 	 * @return <code>String</code>
 	 */
 	public String toString() {
-		return "Reverse arc: " + variable1 + "-->" + variable2 + " ==> " + variable2 + "-->" + variable1;
+		return "Reverse arc: " + variable1 + "-->" + variable2 + " ==> " + variable1 + "<--" + variable2;
 	}
 
 	@Override public BaseLinkEdit getUndoEdit() {
