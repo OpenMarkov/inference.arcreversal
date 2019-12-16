@@ -519,11 +519,11 @@ import java.util.List;
 	/*	// Methods created for CRemove...
 	// TODO Auto-generated method stub
 	 *//**
-	 * @param potential
+	 * @param potential potential
 	 * @return True if and only if the potential has to be added to the list of
 	 *         constant potentials. It also detects 0 in probability potentials
 	 *         and then throws IncompatibleEvidenceException
-	 * @throws IncompatibleEvidenceException
+	 * @throws IncompatibleEvidenceException IncompatibleEvidenceException
 	 *//*
 	public static boolean checkIfIncludeInMarkovDecisionNetwork(TablePotential potential) {
 
@@ -648,8 +648,8 @@ import java.util.List;
 	 *
 	 * @param net      A probabilistic network
 	 * @param evidence Evidence being checked
-	 * @throws IncompatibleEvidenceException
-	 * @throws UnexpectedInferenceException
+	 * @throws IncompatibleEvidenceException IncompatibleEvidenceException
+	 * @throws UnexpectedInferenceException UnexpectedInferenceException
 	 */
 	private void checkIfEvidenceIsCompatible(ProbNet net, EvidenceCase evidence)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
@@ -667,7 +667,7 @@ import java.util.List;
 	/**
 	 * @throws IncompatibleEvidenceException Resolves the network: Computes the optimized policies and the
 	 *                                       global utility. The new state is POSTRESOLUTION.
-	 * @throws UnexpectedInferenceException
+	 * @throws UnexpectedInferenceException UnexpectedInferenceException
 	 */
 	private void resolveNetwork()
 			throws WrongCriterionException, IncompatibleEvidenceException, UnexpectedInferenceException {

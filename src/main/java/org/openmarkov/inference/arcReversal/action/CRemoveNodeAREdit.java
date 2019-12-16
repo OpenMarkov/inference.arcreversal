@@ -193,7 +193,7 @@ import java.util.List;
 
 	/**
 	 * @param probPotentialsVariable    probPotentialsVariable
-	 * @param utilityPotentialsVariable
+	 * @param utilityPotentialsVariable utilityPotentialsVariable
 	 */
 	// InferencePurpose purpose,
 	PotentialsAfterElimination multiplyAndEliminatePotentials(List<TablePotential> probPotentialsVariable,

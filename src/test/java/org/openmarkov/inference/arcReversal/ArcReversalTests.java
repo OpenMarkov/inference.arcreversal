@@ -134,7 +134,7 @@ public class ArcReversalTests { //extends InferenceAlgorithmTests {
 	}
 
 	/**
-	 * @param network
+	 * @param network network
 	 * @return An InferenceAlgorithm for 'network'. If the network is not evaluable
 	 * with the algorithm then the test calling this method is skipped.
 	 */
@@ -154,7 +154,7 @@ public class ArcReversalTests { //extends InferenceAlgorithmTests {
 	}
 
 	/**
-	 * @param e
+	 * @param e exception
 	 */
 	@SuppressWarnings("restriction") protected void printExceptionAndFailIfImplemented(Exception e) {
 		if (e.getClass() != UnsupportedOperationException.class) {

@@ -181,8 +181,8 @@ import java.util.List;
 	 * Method to compare two InvertLinkEdits comparing the names of
 	 * the source and destination variable alphabetically.
 	 *
-	 * @param obj
-	 * @return
+	 * @param obj object
+	 * @return the result
 	 */
 	public int compareTo(CReverseArcAREdit obj) {
 		int result;
