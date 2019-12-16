@@ -533,13 +533,16 @@ import java.util.List;
 	  */
 	/*	// Methods created for CRemove...
 	// TODO Auto-generated method stub
-	 *//**
+	 */
+	/*/**
+	 *//* /**
 	 * @param potential
 	 * @return True if and only if the potential has to be added to the list of
 	 *         constant potentials. It also detects 0 in probability potentials
 	 *         and then throws IncompatibleEvidenceException
 	 * @throws IncompatibleEvidenceException
-	 *//*
+	 */
+	/*
 	public static boolean checkIfAddToConstantPotentials(TablePotential potential)
 			throws IncompatibleEvidenceException {
 		PotentialRole role;
