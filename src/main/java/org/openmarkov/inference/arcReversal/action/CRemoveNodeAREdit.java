@@ -7,7 +7,6 @@
 
 package org.openmarkov.inference.arcReversal.action;
 
-import org.apache.log4j.Logger;
 import org.openmarkov.core.action.AddLinkEdit;
 import org.openmarkov.core.action.AddPotentialEdit;
 import org.openmarkov.core.action.CompoundPNEdit;
@@ -33,7 +32,6 @@ import java.util.List;
 
 	private final NodeType nodeType;
 	private final boolean isLastVariable;
-	private final Logger logger;
 	private List<Node> parents;
 	private List<Node> children;
 	private List<Node> siblings;
@@ -61,7 +59,6 @@ import java.util.List;
 		super(probNet);
 		variable = variableToDelete;
 		nodeType = probNet.getNode(variable).getNodeType();
-		logger = Logger.getLogger(class1);
 		this.isLastVariable = isLastVariable;
 		deleteUtilityVariables = false;
 		this.constantPotentials = constantPotentials;
@@ -147,9 +144,9 @@ import java.util.List;
 
 		// if last decision, more than one utility node...
 		if (deleteUtilityVariables) {
-			for (Potential potentials : utilityPotentialsVariable) {
+			for (Potential potential : utilityPotentialsVariable) {
 				//for (Variable variable : ) {
-				addEdit(new RemoveNodeEdit(probNet, potentials.getUtilityVariable()));
+				addEdit(new RemoveNodeEdit(probNet, potential.getUtilityVariable()));
 				//	addEdit(new RemoveUtilityNode());
 				//}
 			}
