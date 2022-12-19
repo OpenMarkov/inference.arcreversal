@@ -568,23 +568,25 @@ public class ArcReversal extends InferenceAlgorithm {
      * Checks if the evidence is compatible with the network (structure and
      * potentials)
      *
-     * @param net A probabilistic network
+     * @param probNet A probabilistic network
      * @param evidence Evidence being checked
      * @throws IncompatibleEvidenceException
      * @throws UnexpectedInferenceException
      */
-    private void checkIfEvidenceIsCompatible(ProbNet net, EvidenceCase evidence)
+    private void checkIfEvidenceIsCompatible(ProbNet probNet, EvidenceCase evidence)
             throws IncompatibleEvidenceException,
             UnexpectedInferenceException {
-		/*
-		HashMap<Variable, TablePotential> pot = getJointProbabilityOrUtility(net,
+
+        // TODO Check
+        /*
+		HashMap<Variable, TablePotential> jointProbabilityOrUtility = getJointProbabilityOrUtility(probNet,
 				evidence.getVariables(), new EvidenceCase()); //  InferencePurpose.POSTERIOR_PROB,
 
-		if (pot.getValue(evidence) <= 0.0) {
+		if (jointProbabilityOrUtility.getValue(evidence) <= 0.0) {
 			throw new IncompatibleEvidenceException(
 					"The probability of the introduced evidence is 0.0");
 		}
-		 */
+         */
     }
 
 	/*	*//**
