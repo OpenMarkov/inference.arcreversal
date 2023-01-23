@@ -46,6 +46,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 
 // import es.uned.cisiad.artaso.tfm.algorithmsComparison.tools.ACProfiling;
 
@@ -133,56 +134,42 @@ import java.util.List;
 		return networkTypes;
 	}
 
-	public static void checkEvaluability(ProbNet probNet) throws NotEvaluableNetworkException {
-		boolean isApplicable;
+	@Override public void checkEvaluability() throws NotEvaluableNetworkException {
 
+		// Check applicability
 		List<NetworkType> networkTypes = initializeNetworkTypesApplicable();
-
-		isApplicable = false;
-		NetworkType networkType = probNet.getNetworkType();
-		// Check that there is a network type applicable equal to type of
-		// probNet
-		for (int i = 0; (i < networkTypes.size()) && !isApplicable; i++) {
-			NetworkType auxType = networkTypes.get(i);
-
-			isApplicable = (auxType == networkType);
-		}
-
-		if (!isApplicable) {
-			throw new NotEvaluableNetworkException("Network type " + networkType.toString() + "is not evaluable.");
-		}
-		// If this point is reached, the algorithm is, so far, applicable.
-		// Check that the probNet satisfies the specific constraints of the
-		// algorithm
+		NetworkType thisNetworkType = probNet.getNetworkType();
+		boolean isApplicable = networkTypes.stream().anyMatch(s -> s == thisNetworkType);
+		if (!isApplicable) 
+			throw new NotEvaluableNetworkException("Network type " 
+					+ thisNetworkType + "is not evaluable.");
+		
+		// Check that the probNet satisfies the specific constraints of the algorithm
 		List<PNConstraint> additionalConstraints = initializeAdditionalConstraints();
-		for (int i = 0; (i < additionalConstraints.size()); i++) {
-			PNConstraint pnConstraint = additionalConstraints.get(i);
-			if (!pnConstraint.checkProbNet(probNet)) {
-				throw new NotEvaluableNetworkException(
-						"Constraint " + pnConstraint.toString() + " is not satisfied by the network.");
-			}
-
+		Optional<PNConstraint> optional = additionalConstraints.stream().filter(
+				s -> !s.checkProbNet(probNet)).findFirst();
+		if (optional.isPresent()) {
+			throw new NotEvaluableNetworkException(
+					"Constraint " + optional.get() + " is not satisfied by the network.");
 		}
 	}
 
 	/**
-	 * @return An <code>ArrayList</code> of <code>NetworkType</code> where the
-	 * algorithm can be applied: Bayesian networks and influence
-	 * diagrams.
+	 * @return A <code>List</code> of <code>NetworkType</code> where the
+	 *  algorithm can be applied, in this case Bayesian networks and influence diagrams.
 	 */
 	protected final List<NetworkType> getPossibleNetworkTypes() {
 
-		if (networkTypesApplicable == null) {
+		if (networkTypesApplicable == null) 
 			networkTypesApplicable = initializeNetworkTypesApplicable();
-		}
-
+		
 		return networkTypesApplicable;
 	}
 
 	/**
-	 * @return The additional constraints. If it is null then it is initialized.
+	 * @return A <code>List</code> of <code>PNConstraint</code>s.
 	 */
-	protected final Collection<PNConstraint> getAdditionalConstraints() {
+	protected final List<PNConstraint> getAdditionalConstraints() {
 
 		if (additionalConstraints == null) {
 			additionalConstraints = initializeAdditionalConstraints();
@@ -202,24 +189,13 @@ import java.util.List;
 	 * org.openmarkov.core.inference.InferenceAlgorithm#isEvaluable(org.openmarkov
 	 * .core.model.network.ProbNet)
 	 */
-	@Override public boolean isEvaluable(ProbNet probNet) {
-		boolean isApplicable;
-
+	public boolean isEvaluable(ProbNet probNet) {
+		
 		// TODO Check global constraints for it can be called from API?
+		NetworkType networkType = probNet.getNetworkType();
+		boolean isApplicable = initializeNetworkTypesApplicable().stream().anyMatch(s -> s == networkType);
 
-		List<NetworkType> networkTypes = initializeNetworkTypesApplicable();
-
-		isApplicable = false;
-		// Check that there is a network type applicable equal to type of
-		// probNet
-		for (int i = 0; (i < networkTypes.size()) && !isApplicable; i++) {
-			isApplicable = (networkTypes.get(i) == probNet.getNetworkType());
-		}
-
-		// Check that the probNet satisfies the specific constraints of the
-		// algorithm
-
-		// Constrainst according to Shatcher's algorithm
+		// Check that the probNet satisfies the specific constraints of the Shatcher's algorithm
 
 		// It is said to be oriented if it contains a value node. In this case,
 		// we will allow to have more than one value node, but not super-value
@@ -228,21 +204,11 @@ import java.util.List;
 		// (1) the directed graph has no cycles --> included in additionalConstraints
 		// (necessary?) // OnlyDirectedLinks?
 
-		if (isApplicable) {
-			List<PNConstraint> additionalConstraints;
-			additionalConstraints = initializeAdditionalConstraints();
-			for (int i = 0; (i < additionalConstraints.size()) && isApplicable; i++) {
-				isApplicable = additionalConstraints.get(i).checkProbNet(probNet);
-			}
-		}
+		isApplicable &= initializeAdditionalConstraints().stream().allMatch(s -> s.checkProbNet(probNet));
 
 		// (2) the value node, if present, has no successors, and
 		// This constraint is fulfilled by the ProbNet, isn't it?
-		Iterator<Node> upnIterator = probNet.getNodes(NodeType.UTILITY).iterator();
-
-		while (upnIterator.hasNext() && isApplicable) {
-			isApplicable = (upnIterator.next().getChildren().size() == 0);
-		}
+		isApplicable &= probNet.getNodes(NodeType.UTILITY).stream().allMatch(s -> s.getNumChildren() == 0);
 
 		// TODO
 		// (3) there is a directed path that contains all of the
@@ -259,11 +225,6 @@ import java.util.List;
 		 */
 
 		return isApplicable;
-	}
-
-	@Override public StrategyTree getOptimalStrategy()
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		return null;
 	}
 
 	private ProbNet pruneNetwork(ProbNet net) {
@@ -306,20 +267,9 @@ import java.util.List;
 		this.globalUtility = null;
 	}
 
-	@Override public Potential getOptimizedPolicy(Variable decisionVariable)
+	public TablePotential getGlobalUtility()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override public Potential getExpectedUtilities(Variable decisionVariable)
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	@Override public TablePotential getGlobalUtility()
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
+		
 		try {
 			//acProfiling.startProfiling();
 			resolveNetwork();
@@ -328,7 +278,6 @@ import java.util.List;
 			e.printStackTrace();
 		}
 		return this.globalUtility;
-
 	}
 
 	/**
@@ -338,7 +287,7 @@ import java.util.List;
 		this.globalUtility = globalUtility;
 	}
 
-	@Override public HashMap<Variable, TablePotential> getProbsAndUtilities()
+	public HashMap<Variable, TablePotential> getProbsAndUtilities()
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 
 		List<TablePotential> projectedTablePotentials;
