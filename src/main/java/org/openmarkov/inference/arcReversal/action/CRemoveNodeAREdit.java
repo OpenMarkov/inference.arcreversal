@@ -196,8 +196,7 @@ import java.util.List;
 			List<TablePotential> utilityPotentialsVariable) {
 		PotentialsAfterElimination newPotentials;
 		boolean utilitiesDependOnVariable;
-		boolean updateUtilityName = false;
-		// Variable to calculate the new probability potential
+        // Variable to calculate the new probability potential
 		TablePotential jointProb;
 		// Variable to calculate the new utility potential
 		TablePotential newUtilityPotential = null;
@@ -217,13 +216,12 @@ import java.util.List;
 		newPotentials.setProbabilityPotential(jointProb);
 
 		// If we are dealing with a decision
-		if (nodeType == NodeType.DECISION) {
+        if (nodeType == NodeType.DECISION) {
 			// The policy has to be calculated
 			policy = getArcReversalPolicy(utilityPotential, variable);
 			// And the new utility, a maximization of the potential over the variable, is calculated
 			newUtilityPotential = (TablePotential) DiscretePotentialOperations.maximize(utilityPotential, variable)[0];
 			// The utility name has to be checked
-			updateUtilityName = true;
 		}
 		// Should the variable not be a decision node and should it happen to have utilities depending on it
 		else if (utilitiesDependOnVariable) {
@@ -235,26 +233,6 @@ import java.util.List;
 			// The new utility potential is the marginalization of these potentials
 			newUtilityPotential = marginalizePotentials(potentialsToMarginalize);
 			// The utility name has to be checked
-			updateUtilityName = true;
-		}
-
-		if (updateUtilityName) {
-			deleteUtilityVariables = true;
-			// If the utility variable has lost its "variable"
-			if (newUtilityPotential.getUtilityVariable() == null || (
-					utilityPotential != null && newUtilityPotential.getUtilityVariable().getName()
-							.compareTo(utilityPotential.getUtilityVariable().getName()) != 0
-			)) {
-				// If it is not the last one, the name from the previous one is taken
-				if (!isLastVariable
-						&& (utilityPotential != null ? utilityPotential.getUtilityVariable() : null) != null) {
-					newUtilityPotential.setUtilityVariable(new Variable(utilityPotential.getUtilityVariable()));
-				}
-				// And if it is the last variable, a new name is needed
-				else {
-					newUtilityPotential.setUtilityVariable(new Variable("U"));
-				}
-			}
 		}
 
 		// The new utility potential is set with the previous calculations
