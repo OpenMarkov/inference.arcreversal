@@ -144,11 +144,10 @@ import java.util.List;
 
 		// if last decision, more than one utility node...
 		if (deleteUtilityVariables) {
-			for (Potential potential : utilityPotentialsVariable) {
-				//for (Variable variable : ) {
-				addEdit(new RemoveNodeEdit(probNet, potential.getUtilityVariable()));
-				//	addEdit(new RemoveUtilityNode());
-				//}
+			for (Node nodeAux : probNet.getNodes()) {
+				if (nodeAux.getNodeType() == NodeType.UTILITY) {
+					edits.add(new RemoveNodeEdit(probNet, node.getVariable()));
+				}
 			}
 		}
 
