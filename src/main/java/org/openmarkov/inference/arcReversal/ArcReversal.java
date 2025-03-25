@@ -254,11 +254,13 @@ import java.util.Optional;
 
 	private EvidenceCase joinPreAndPostResolutionEvidence() throws IncompatibleEvidenceException {
 		EvidenceCase evidence = new EvidenceCase(getPreResolutionEvidence());
+		// TODO Fix this or remove project.
+		/*
 		try {
 			evidence.addFindings(getPostResolutionEvidence().getFindings());
 		} catch (InvalidStateException e) {
 			e.printStackTrace();
-		}
+		}*/
 		return evidence;
 	}
 
@@ -364,18 +366,12 @@ import java.util.Optional;
 		return individualProbabilities;
 	}
 
-	@Override public HashMap<Variable, TablePotential> getProbsAndUtilities(List<Variable> variablesOfInterest)
-			throws IncompatibleEvidenceException, UnexpectedInferenceException {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	/*	*//**
+	/*/**
 	 * To get the number of decisions in the diagram.
 	 *
 	 * @return the number of decisions.
-	 *//*
-
+	 */
+	/*
 	private int numberOfDecisions() {
 		// Return the number of decisions
 		return this.probNet.getNodes(NodeType.DECISION).size();
@@ -467,7 +463,7 @@ import java.util.Optional;
 
 	/*	// Methods created for CRemove...
 	// TODO Auto-generated method stub
-	 *//**
+	 *//*/**
 	 * @param potential potential
 	 * @return True if and only if the potential has to be added to the list of
 	 *         constant potentials. It also detects 0 in probability potentials
@@ -517,7 +513,8 @@ import java.util.Optional;
 	}
 	  */
 
-	@Override public TablePotential getJointProbability(List<Variable> variables)
+	// @Override
+	public TablePotential getJointProbability(List<Variable> variables)
 			throws IncompatibleEvidenceException, UnexpectedInferenceException {
 		// TODO Auto-generated method stub
 		return null;
